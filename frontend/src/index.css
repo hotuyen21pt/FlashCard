@@ -1,0 +1,88 @@
+@import 'tailwindcss';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+
+/* The look comes from a ruled index card: white stock, one red line under the
+   heading, pale blue lines below it. */
+@theme {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --color-desk: #dfe8eb;
+  --color-paper: #ffffff;
+  --color-ink: #1f2a44;
+  --color-muted: #52607a;
+  --color-line: #bfcdd6;
+  --color-rule: #c9dcea;
+  --color-red: #c23340;
+}
+
+@layer base {
+  body {
+    @apply bg-desk font-sans text-ink antialiased;
+    min-height: 100dvh;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid #2f6fb3;
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-paper px-4 font-medium hover:border-ink disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-white hover:bg-[#32426a];
+  }
+  .btn-plain {
+    @apply border-transparent bg-transparent hover:border-line;
+  }
+  .btn-danger {
+    @apply text-red;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-line bg-paper px-3 py-2 text-base;
+  }
+  .label {
+    @apply mb-1 block text-sm font-medium;
+  }
+  .sheet {
+    @apply rounded-xl bg-paper shadow-[0_1px_2px_rgb(31_42_68/.12),0_6px_18px_rgb(31_42_68/.08)];
+  }
+  .face {
+    @apply absolute inset-0 flex flex-col overflow-hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .face-lines {
+    background: repeating-linear-gradient(transparent 0 39px, var(--color-rule) 39px 40px);
+  }
+  .flipper {
+    @apply relative h-full w-full;
+    transform-style: preserve-3d;
+    transition: transform 0.4s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+.card-in {
+  animation: card-in 0.18s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flipper,
+  .card-in {
+    transition: none;
+    animation: none;
+  }
+}

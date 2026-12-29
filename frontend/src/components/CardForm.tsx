@@ -1,0 +1,136 @@
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { errorText, type CardText, type DeckFields } from '../lib/api'
+import { canDictate, dictate, stopSpeaking } from '../lib/speech'
+import { Icon } from './Icon'
+
+interface Props {
+  deck: DeckFields
+  card?: CardText
+  submitLabel: string
+  onSubmit(card: CardText): Promise<void>
+  onCancel?(): void
+}
+
+/** Clears itself after saving, so several cards can be typed in a row. */
+export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props) {
+  const [front, setFront] = useState(card?.front ?? '')
+  const [back, setBack] = useState(card?.back ?? '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const form = useRef<HTMLFormElement>(null)
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    if (busy) return
+    if (!front.trim() || !back.trim()) {
+      setError('Hãy viết cả hai mặt của thẻ.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await onSubmit({ front: front.trim(), back: back.trim() })
+      setFront('')
+      setBack('')
+      form.current?.querySelector('textarea')?.focus()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form ref={form} onSubmit={submit} className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Side label="Mặt trước" lang={deck.front_lang} value={front} onChange={setFront} onError={setError} />
+        <Side label="Mặt sau" lang={deck.back_lang} value={back} onChange={setBack} onError={setError} />
+      </div>
+      {error && <p role="alert" className="text-sm text-red">{error}</p>}
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <button type="button" className="btn btn-plain" onClick={onCancel}>
+            Hủy
+          </button>
+        )}
+        <button className="btn btn-primary" disabled={busy}>
+          {submitLabel}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+interface SideProps {
+  label: string
+  lang: string
+  value: string
+  onChange(update: (text: string) => string): void
+  onError(message: string): void
+}
+
+function Side({ label, lang, value, onChange, onError }: SideProps) {
+  const recognition = useRef<ReturnType<typeof dictate> | null>(null)
+  const [listening, setListening] = useState(false)
+
+  useEffect(() => () => recognition.current?.abort(), [])
+
+  function toggleDictation() {
+    if (recognition.current) {
+      recognition.current.stop()
+      return
+    }
+    stopSpeaking()
+    onError('')
+    recognition.current = dictate(lang, {
+      onText: (text) => onChange((old) => (old.trim() ? `${old.trimEnd()} ${text}` : text)),
+      onError,
+      onEnd: () => {
+        recognition.current = null
+        setListening(false)
+      },
+    })
+    setListening(true)
+  }
+
+  // Enter saves; Shift+Enter starts a new line. isComposing keeps Enter
+  // working inside Vietnamese, Japanese and Chinese input methods.
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      event.currentTarget.form?.requestSubmit()
+    }
+  }
+
+  return (
+    <div>
+      <label>
+        <span className="label">{label}</span>
+        <textarea
+          className="field block resize-y"
+          rows={3}
+          maxLength={2000}
+          lang={lang}
+          value={value}
+          onChange={(e) => {
+            const text = e.target.value
+            onChange(() => text)
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </label>
+      {canDictate && (
+        <button
+          type="button"
+          className={`btn btn-plain -ml-2 mt-1 px-2 text-sm ${listening ? 'text-red' : 'text-muted'}`}
+          aria-pressed={listening}
+          aria-label={`${listening ? 'Dừng nghe' : 'Nhập bằng giọng nói'}: ${label}`}
+          onClick={toggleDictation}
+        >
+          <Icon name="mic" />
+          {listening ? 'Đang nghe, bấm để dừng' : 'Nhập bằng giọng nói'}
+        </button>
+      )}
+    </div>
+  )
+}

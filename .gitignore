@@ -1,0 +1,9 @@
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+.env
+.env.local
+.vercel/
+dev/certs/*
+!dev/certs/.gitkeep
