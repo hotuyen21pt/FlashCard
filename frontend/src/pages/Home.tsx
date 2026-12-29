@@ -5,7 +5,6 @@ import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
 import { deckName, formatDate } from '../lib/format'
-import { supabase } from '../lib/supabase'
 
 export function Home() {
   const navigate = useNavigate()
@@ -23,9 +22,7 @@ export function Home() {
     <main className="mx-auto max-w-2xl px-4 py-6">
       <header className="mb-8 flex items-center justify-between">
         <h1 className="text-xl font-bold">Flashcard</h1>
-        <button className="btn btn-plain" onClick={() => supabase.auth.signOut({ scope: 'local' })}>
-          Đăng xuất
-        </button>
+        <p className="text-sm text-muted">Không gian học chung</p>
       </header>
 
       {error && <p role="alert" className="text-red">{error}</p>}

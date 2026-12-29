@@ -8,7 +8,6 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .auth import UserId
 from .config import get_settings
 from .db import Card, Deck, get_db
 from .scheduler import schedule
@@ -40,20 +39,18 @@ def today() -> date:
     return datetime.now(get_settings().timezone).date()
 
 
-# ASVS 8.2.2: every lookup includes the owner. Someone else's id gives the same
-# 404 as an id that does not exist.
-def owned_deck(db: Session, user_id: uuid.UUID, deck_id: uuid.UUID) -> Deck:
-    deck = db.scalar(select(Deck).where(Deck.id == deck_id, Deck.user_id == user_id))
+def get_deck_or_404(db: Session, deck_id: uuid.UUID) -> Deck:
+    deck = db.get(Deck, deck_id)
     if deck is None:
         raise HTTPException(404, "Không tìm thấy bộ thẻ.")
     return deck
 
 
-def owned_card(db: Session, user_id: uuid.UUID, card_id: uuid.UUID) -> Card:
+def get_card_or_404(db: Session, card_id: uuid.UUID) -> Card:
     card = db.scalar(
         select(Card)
         .join(Deck, Card.deck_id == Deck.id)
-        .where(Card.id == card_id, Deck.user_id == user_id)
+        .where(Card.id == card_id)
         .with_for_update(of=Card)
     )
     if card is None:
@@ -101,7 +98,7 @@ def health() -> dict[str, str]:
 
 
 @router.get("/decks")
-def list_decks(db: Db, user_id: UserId) -> list[DeckOut]:
+def list_decks(db: Db) -> list[DeckOut]:
     rows = db.execute(
         select(
             Deck,
@@ -109,7 +106,6 @@ def list_decks(db: Db, user_id: UserId) -> list[DeckOut]:
             func.count(Card.id).filter(Card.due_on <= today()),
         )
         .outerjoin(Card, Card.deck_id == Deck.id)
-        .where(Deck.user_id == user_id)
         .group_by(Deck.id)
         .order_by(Deck.study_date.desc(), Deck.created_at.desc())
     )
@@ -120,21 +116,21 @@ def list_decks(db: Db, user_id: UserId) -> list[DeckOut]:
 
 
 @router.post("/decks", status_code=201)
-def create_deck(body: DeckIn, db: Db, user_id: UserId) -> DeckDetail:
-    deck = Deck(user_id=user_id, **body.model_dump())
+def create_deck(body: DeckIn, db: Db) -> DeckDetail:
+    deck = Deck(**body.model_dump())
     db.add(deck)
     db.commit()
     return deck_detail(db, deck)
 
 
 @router.get("/decks/{deck_id}")
-def get_deck(deck_id: uuid.UUID, db: Db, user_id: UserId) -> DeckDetail:
-    return deck_detail(db, owned_deck(db, user_id, deck_id))
+def get_deck(deck_id: uuid.UUID, db: Db) -> DeckDetail:
+    return deck_detail(db, get_deck_or_404(db, deck_id))
 
 
 @router.put("/decks/{deck_id}")
-def update_deck(deck_id: uuid.UUID, body: DeckIn, db: Db, user_id: UserId) -> DeckDetail:
-    deck = owned_deck(db, user_id, deck_id)
+def update_deck(deck_id: uuid.UUID, body: DeckIn, db: Db) -> DeckDetail:
+    deck = get_deck_or_404(db, deck_id)
     for name, value in body.model_dump().items():
         setattr(deck, name, value)
     db.commit()
@@ -142,14 +138,14 @@ def update_deck(deck_id: uuid.UUID, body: DeckIn, db: Db, user_id: UserId) -> De
 
 
 @router.delete("/decks/{deck_id}", status_code=204)
-def delete_deck(deck_id: uuid.UUID, db: Db, user_id: UserId) -> None:
-    db.delete(owned_deck(db, user_id, deck_id))
+def delete_deck(deck_id: uuid.UUID, db: Db) -> None:
+    db.delete(get_deck_or_404(db, deck_id))
     db.commit()
 
 
 @router.post("/decks/{deck_id}/cards", status_code=201)
-def create_card(deck_id: uuid.UUID, body: CardIn, db: Db, user_id: UserId) -> CardOut:
-    deck = owned_deck(db, user_id, deck_id)
+def create_card(deck_id: uuid.UUID, body: CardIn, db: Db) -> CardOut:
+    deck = get_deck_or_404(db, deck_id)
     card = Card(deck_id=deck.id, due_on=today(), **body.model_dump())
     db.add(card)
     db.commit()
@@ -157,22 +153,22 @@ def create_card(deck_id: uuid.UUID, body: CardIn, db: Db, user_id: UserId) -> Ca
 
 
 @router.put("/cards/{card_id}")
-def update_card(card_id: uuid.UUID, body: CardIn, db: Db, user_id: UserId) -> CardOut:
-    card = owned_card(db, user_id, card_id)
+def update_card(card_id: uuid.UUID, body: CardIn, db: Db) -> CardOut:
+    card = get_card_or_404(db, card_id)
     card.front, card.back = body.front, body.back
     db.commit()
     return card_out(card)
 
 
 @router.delete("/cards/{card_id}", status_code=204)
-def delete_card(card_id: uuid.UUID, db: Db, user_id: UserId) -> None:
-    db.delete(owned_card(db, user_id, card_id))
+def delete_card(card_id: uuid.UUID, db: Db) -> None:
+    db.delete(get_card_or_404(db, card_id))
     db.commit()
 
 
 @router.post("/cards/{card_id}/review")
-def review_card(card_id: uuid.UUID, body: ReviewIn, db: Db, user_id: UserId) -> CardOut:
-    card = owned_card(db, user_id, card_id)
+def review_card(card_id: uuid.UUID, body: ReviewIn, db: Db) -> CardOut:
+    card = get_card_or_404(db, card_id)
     card.interval_days, card.ease = schedule(body.rating, card.interval_days, card.ease)
     card.due_on = today() + timedelta(days=card.interval_days)
     db.commit()

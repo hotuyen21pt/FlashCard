@@ -1,5 +1,3 @@
-import { supabase } from './supabase'
-
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 
 export interface CardText {
@@ -32,13 +30,11 @@ export interface DeckDetail extends Deck {
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const { data } = await supabase.auth.getSession()
   let response: Response
   try {
     response = await fetch('/api' + path, {
       method,
       headers: {
-        Authorization: `Bearer ${data.session?.access_token ?? ''}`,
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -46,7 +42,6 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch {
     throw new Error('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.')
   }
-  if (response.status === 401) await supabase.auth.signOut({ scope: 'local' })
   if (!response.ok) {
     const detail = await response.json().then(
       (json) => json.detail,

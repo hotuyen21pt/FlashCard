@@ -18,7 +18,6 @@ class Deck(Base):
     __tablename__ = "decks"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID]
     title: Mapped[str | None]
     study_date: Mapped[date]
     front_lang: Mapped[str]

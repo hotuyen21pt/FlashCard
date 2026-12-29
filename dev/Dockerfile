@@ -6,6 +6,5 @@ WORKDIR /srv
 COPY requirements.txt ./
 COPY dev/requirements.txt dev/
 RUN pip install --no-cache-dir -r dev/requirements.txt
-COPY dev/fake_auth.py dev/
 COPY backend/ backend/
 WORKDIR /srv/backend
