@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { errorText, type CardText, type DeckFields } from '../lib/api'
 import { canDictate, canSpeak, dictate, speak, stopSpeaking } from '../lib/speech'
+import { canTranslate, translate } from '../lib/translate'
 import { Icon } from './Icon'
 
 interface Props {
@@ -17,7 +18,34 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
   const [back, setBack] = useState(card?.back ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [translating, setTranslating] = useState(false)
   const form = useRef<HTMLFormElement>(null)
+  const latest = useRef({ front, back })
+  useEffect(() => {
+    latest.current = { front, back }
+  })
+
+  // Fills the empty side, so it never replaces something the user wrote.
+  const toBack = front.trim() !== ''
+  const oneSideEmpty = toBack !== (back.trim() !== '')
+
+  async function fillOtherSide() {
+    const [from, to] = toBack ? (['front', 'back'] as const) : (['back', 'front'] as const)
+    const text = latest.current[from].trim()
+    setTranslating(true)
+    setError('')
+    try {
+      const result = await translate(text, deck[`${from}_lang`], deck[`${to}_lang`])
+      // The user may have typed or saved the card in the meantime.
+      if (latest.current[from].trim() === text && !latest.current[to].trim()) {
+        ;(to === 'back' ? setBack : setFront)(result)
+      }
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setTranslating(false)
+    }
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -66,6 +94,18 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
         </p>
       )}
       <div className="flex justify-end gap-2">
+        {canTranslate(deck.front_lang, deck.back_lang) && (
+          <button
+            type="button"
+            className="btn mr-auto"
+            title="Điền mặt còn trống bằng bản dịch của MyMemory"
+            disabled={!oneSideEmpty || translating}
+            onClick={fillOtherSide}
+          >
+            <Icon name="translate" />
+            {translating ? 'Đang dịch…' : 'Dịch'}
+          </button>
+        )}
         {onCancel && (
           <button type="button" className="btn btn-plain" onClick={onCancel}>
             Hủy

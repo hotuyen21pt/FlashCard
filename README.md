@@ -46,6 +46,10 @@ Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website 
 - `backend/app/main.py`: các API; `scheduler.py`: lịch ôn
 - `api/index.py`: điểm vào của API trên Vercel
 
+## Nút Dịch
+
+Nút Dịch khi tạo thẻ dùng [MyMemory](https://mymemory.translated.net), miễn phí và không cần key, giới hạn khoảng 5.000 ký tự mỗi ngày cho mỗi địa chỉ mạng. Chữ cần dịch được trình duyệt gửi thẳng tới MyMemory. Mã nằm trong `frontend/src/lib/translate.ts`; địa chỉ dịch vụ phải có trong `connect-src` của `vercel.json`.
+
 ## Cài lên điện thoại (PWA)
 
 - Android (Chrome): mở menu ⋮, chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".
