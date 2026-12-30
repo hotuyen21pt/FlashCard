@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { errorText, type CardText, type DeckFields } from '../lib/api'
-import { canDictate, dictate, stopSpeaking } from '../lib/speech'
+import { canDictate, canSpeak, dictate, speak, stopSpeaking } from '../lib/speech'
 import { Icon } from './Icon'
 
 interface Props {
@@ -127,9 +127,21 @@ function Side({ label, lang, value, onChange, onError }: SideProps) {
         <label htmlFor={id} className="text-sm font-semibold text-ink">
           {label}
         </label>
-        {canDictate && (
-          <span className="flex items-center gap-1 text-sm">
-            {listening && <span className="text-red">Đang nghe</span>}
+        <span className="flex items-center gap-1 text-sm">
+          {listening && <span className="text-red">Đang nghe</span>}
+          {canSpeak && (
+            <button
+              type="button"
+              className="btn btn-plain min-h-10 rounded-full px-2.5"
+              aria-label={`Nghe thử: ${label}`}
+              title="Nghe thử"
+              disabled={!value.trim() || listening}
+              onClick={() => onError(speak(value, lang) ?? '')}
+            >
+              <Icon name="sound" />
+            </button>
+          )}
+          {canDictate && (
             <button
               type="button"
               className={`btn btn-plain min-h-10 rounded-full px-2.5 ${listening ? 'animate-ripple bg-red-fill text-white' : 'text-ink'}`}
@@ -140,8 +152,8 @@ function Side({ label, lang, value, onChange, onError }: SideProps) {
             >
               <Icon name="mic" />
             </button>
-          </span>
-        )}
+          )}
+        </span>
       </div>
       <textarea
         id={id}
