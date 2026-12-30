@@ -8,13 +8,12 @@ import { QuestionSheet } from './QuestionSheet'
 interface Props {
   card: CardText
   deck: DeckFields
-  busy: boolean
   onRead(): void
   onDone(correct: boolean): void
 }
 
 /** The app reads the word aloud and the user types what they hear. */
-export function ListenCard({ card, deck, busy, onRead, onDone }: Props) {
+export function ListenCard({ card, deck, onRead, onDone }: Props) {
   const [text, setText] = useState('')
   const [checked, setChecked] = useState(false)
   const [hint, setHint] = useState(false)
@@ -103,13 +102,13 @@ export function ListenCard({ card, deck, busy, onRead, onDone }: Props) {
           <button
             type="button"
             className="btn btn-stage"
-            disabled={busy}
+
             onClick={() => onDone(true)}
           >
             Tính là đúng
           </button>
         )}
-        <button className="btn btn-white flex-1" disabled={busy || (!checked && !text.trim())}>
+        <button className="btn btn-white flex-1" disabled={!checked && !text.trim()}>
           {checked ? 'Tiếp tục' : 'Kiểm tra'}
         </button>
       </div>

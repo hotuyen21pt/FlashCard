@@ -26,11 +26,10 @@ interface Props {
   others: string[]
   /** False while a popup is open, so that number keys go to the popup. */
   active: boolean
-  busy: boolean
   onDone(correct: boolean): void
 }
 
-export function QuizCard({ card, deck, others, active, busy, onDone }: Props) {
+export function QuizCard({ card, deck, others, active, onDone }: Props) {
   const [choices] = useState(() => makeChoices(card.back, others))
   const [picked, setPicked] = useState<string | null>(null)
   const correct = picked === card.back
@@ -52,7 +51,7 @@ export function QuizCard({ card, deck, others, active, busy, onDone }: Props) {
     if (!correct || !active) return
     timer.current = window.setTimeout(next, NEXT_MS)
     return () => clearTimeout(timer.current)
-    // Only these two start the wait, so a failed save does not retry forever.
+    // Only these two start the wait. onDone is new on every render.
   }, [correct, active])
 
   useEffect(() => {
@@ -115,13 +114,7 @@ export function QuizCard({ card, deck, others, active, busy, onDone }: Props) {
       </div>
       <div className="min-h-12 text-center" aria-live="polite">
         {picked !== null && (
-          <button
-            type="button"
-            autoFocus
-            className="btn btn-white w-full"
-            disabled={busy}
-            onClick={next}
-          >
+          <button type="button" autoFocus className="btn btn-white w-full" onClick={next}>
             {correct ? 'Đúng rồi! Tiếp tục' : 'Chưa đúng, học thẻ tiếp theo'}
           </button>
         )}

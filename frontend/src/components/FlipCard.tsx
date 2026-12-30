@@ -13,11 +13,14 @@ import { RATINGS } from '../lib/ratings'
 export type Exit = 'next' | 'previous' | Rating
 
 const SWIPE_DISTANCE = 70
+/** A quick flick counts from a shorter distance. Speed in pixels per millisecond. */
+const FLICK_DISTANCE = 40
+const FLICK_SPEED = 0.3
 const TAP_SLOP = 8
 const MAX_TILT = 9
 /** Time for the stamp to land before a rated card leaves. */
-const STAMP_MS = 280
-const LEAVE_MS = 240
+const STAMP_MS = 200
+const LEAVE_MS = 200
 
 export const exitTime = (exit: Exit) =>
   exit === 'next' || exit === 'previous' ? LEAVE_MS : STAMP_MS + LEAVE_MS
@@ -54,6 +57,7 @@ export function FlipCard(props: Props) {
   const { card, deck, flipped, exit } = props
   const start = useRef<{ x: number; y: number } | null>(null)
   const moved = useRef(false)
+  const last = useRef({ x: 0, at: 0, speed: 0 })
   const tilt = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
   const [offset, setOffset] = useState(0)
@@ -97,6 +101,7 @@ export function FlipCard(props: Props) {
   function down(event: PointerEvent) {
     if (event.button !== 0 || exit) return
     start.current = { x: event.clientX, y: event.clientY }
+    last.current = { x: event.clientX, at: event.timeStamp, speed: 0 }
     moved.current = false
   }
 
@@ -114,17 +119,30 @@ export function FlipCard(props: Props) {
       setDragging(true)
       straighten()
     }
+    const { x, at, speed } = last.current
+    const time = event.timeStamp - at
+    if (time > 0) {
+      // Averaged, because single steps are uneven.
+      const now = (event.clientX - x) / time
+      last.current = { x: event.clientX, at: event.timeStamp, speed: speed * 0.4 + now * 0.6 }
+    }
     setOffset(dx)
   }
 
-  function up() {
+  function up(event: PointerEvent) {
     if (!start.current) return
     const wasDrag = moved.current
-    const distance = offset
+    // Not from the state: after a fast swipe the last move may not be drawn yet.
+    const distance = last.current.x - start.current.x
+    // A finger that stopped before letting go is not flicking.
+    const speed = event.timeStamp - last.current.at < 80 ? last.current.speed : 0
+    const swiped = (side: 1 | -1) =>
+      distance * side >= SWIPE_DISTANCE ||
+      (distance * side >= FLICK_DISTANCE && speed * side >= FLICK_SPEED)
     cancel()
     if (!wasDrag) return
-    if (distance <= -SWIPE_DISTANCE) props.onNext()
-    if (distance >= SWIPE_DISTANCE && props.canGoBack) props.onPrevious()
+    if (swiped(-1)) props.onNext()
+    if (swiped(1) && props.canGoBack) props.onPrevious()
   }
 
   function cancel() {

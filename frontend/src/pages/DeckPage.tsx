@@ -8,36 +8,51 @@ import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
+import { Skeleton } from '../components/Skeleton'
 import { StudyOptions } from '../components/StudyOptions'
-import { api, errorText, type Card, type DeckDetail } from '../lib/api'
-import { accentStyle } from '../lib/accent'
+import { api, errorText, type Card } from '../lib/api'
+import { accentStyle, morphStyle } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
+import {
+  addCard,
+  discardDraft,
+  forgetDeck,
+  loadDeck,
+  patchCards,
+  putDeck,
+  retryDraft,
+  useDeck,
+  useDecks,
+  useDrafts,
+} from '../lib/store'
 
 export function DeckPage() {
   const id = useParams().id!
   const navigate = useNavigate()
-  const [deck, setDeck] = useState<DeckDetail | null>(null)
+  const detail = useDeck(id)
+  const summary = useDecks()?.find((d) => d.id === id)
+  // The name and the numbers are known from the list before the cards arrive.
+  const deck = detail ?? summary
+  const drafts = useDrafts().filter((draft) => draft.deckId === id)
   const [error, setError] = useState('')
   const [editingDeck, setEditingDeck] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [deleting, setDeleting] = useState<Card | 'deck' | null>(null)
 
   useEffect(() => {
-    api.deck(id).then(setDeck, (e) => setError(errorText(e)))
+    loadDeck(id).catch((e) => setError(errorText(e)))
     return stopSpeaking
   }, [id])
 
-  const setCards = (update: (cards: Card[]) => Card[]) =>
-    setDeck((old) => old && { ...old, cards: update(old.cards) })
-
-  const due = deck?.cards.filter((card) => card.is_due).length ?? 0
+  const total = deck?.card_count ?? 0
+  const due = deck?.due_count ?? 0
 
   return (
     <main className="mx-auto max-w-3xl px-4 py-5" style={accentStyle(id)}>
       <Scenery />
       <div className="mb-3 flex items-center justify-between">
-        <Link to="/" className="btn btn-plain -ml-4">
+        <Link to="/" viewTransition className="btn btn-plain -ml-4">
           <Icon name="back" />
           Tất cả bộ thẻ
         </Link>
@@ -51,10 +66,13 @@ export function DeckPage() {
           {error}
         </p>
       )}
-      {!deck && !error && <p className="text-muted">Đang tải…</p>}
+      {!deck && !error && <Skeleton className="h-52" />}
       {deck && (
         <>
-          <section className="cover animate-rise rounded-3xl p-6 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-8">
+          <section
+            style={morphStyle(id)}
+            className="cover morph rounded-3xl p-6 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-8"
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}
@@ -80,47 +98,47 @@ export function DeckPage() {
               </div>
             </div>
 
-            {deck.cards.length > 0 && (
+            {total > 0 && (
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="study" className="btn btn-white">
+                <Link to="study" viewTransition className="btn btn-white">
                   <Icon name="play" />
-                  Học {deck.cards.length} thẻ
+                  Học {total} thẻ
                 </Link>
-                <Link to="study?mode=quiz" className="btn btn-stage">
+                <Link to="study?mode=quiz" viewTransition className="btn btn-stage">
                   Trắc nghiệm
                 </Link>
                 {canSpeak && (
-                  <Link to="study?mode=listen" className="btn btn-stage">
+                  <Link to="study?mode=listen" viewTransition className="btn btn-stage">
                     Nghe và gõ
                   </Link>
                 )}
-                {due > 0 && due < deck.cards.length && (
-                  <Link to="study?due=1" className="btn btn-stage">
+                {due > 0 && due < total && (
+                  <Link to="study?due=1" viewTransition className="btn btn-stage">
                     Chỉ ôn {due} thẻ đến hạn
                   </Link>
                 )}
               </div>
             )}
-            {deck.cards.length > 0 && <StudyOptions />}
+            {total > 0 && <StudyOptions />}
           </section>
 
-          <section className="animate-rise my-6" aria-label="Thêm thẻ">
+          <section className="my-6" aria-label="Thêm thẻ">
             <CardForm
               key={`${deck.front_lang}${deck.back_lang}`}
               deck={deck}
               submitLabel="Thêm thẻ"
-              onSubmit={async (text) => {
-                const card = await api.createCard(id, text)
-                setCards((cards) => [...cards, card])
-              }}
+              onSubmit={async (text) => addCard(id, text)}
             />
           </section>
 
+          {!detail && total > 0 && !error && (
+            <Skeleton className="h-16" count={Math.min(total, 5)} />
+          )}
           <ul className="space-y-2">
-            {deck.cards.map((card) => (
+            {detail?.cards.map((card) => (
               <li
                 key={card.id}
-                className="sheet animate-rise flex items-start gap-1 py-2 pl-5 pr-2 transition-transform hover:-translate-y-0.5"
+                className="sheet flex items-start gap-1 py-2 pl-5 pr-2 transition-transform hover:-translate-y-0.5"
               >
                 <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
                   <p
@@ -158,6 +176,34 @@ export function DeckPage() {
                 </button>
               </li>
             ))}
+            {drafts.map((draft) => (
+              <li
+                key={draft.key}
+                className="sheet animate-rise flex flex-wrap items-center gap-x-4 py-2 pl-5 pr-2"
+              >
+                <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
+                  <p className="whitespace-pre-wrap font-display text-lg font-bold">
+                    {draft.text.front}
+                  </p>
+                  <p className="whitespace-pre-wrap self-center text-muted">{draft.text.back}</p>
+                </div>
+                {draft.error ? (
+                  <div className="flex w-full flex-wrap items-center justify-end gap-2 pb-1">
+                    <p role="alert" className="mr-auto text-sm text-red">
+                      {draft.error}
+                    </p>
+                    <button className="btn btn-plain" onClick={() => discardDraft(draft.key)}>
+                      Bỏ thẻ này
+                    </button>
+                    <button className="btn" onClick={() => retryDraft(draft.key)}>
+                      Lưu lại
+                    </button>
+                  </div>
+                ) : (
+                  <span className="pr-3 text-sm text-muted">Đang lưu…</span>
+                )}
+              </li>
+            ))}
           </ul>
 
           {editingDeck && (
@@ -168,7 +214,7 @@ export function DeckPage() {
                   submitLabel="Lưu"
                   onCancel={close}
                   onSubmit={async (fields) => {
-                    setDeck(await api.updateDeck(id, fields))
+                    putDeck(await api.updateDeck(id, fields))
                     close()
                   }}
                 />
@@ -185,7 +231,7 @@ export function DeckPage() {
                   onCancel={close}
                   onSubmit={async (text) => {
                     const saved = await api.updateCard(editingCard.id, text)
-                    setCards((cards) => cards.map((c) => (c.id === saved.id ? saved : c)))
+                    patchCards(id, (cards) => cards.map((c) => (c.id === saved.id ? saved : c)))
                     close()
                   }}
                 />
@@ -199,9 +245,10 @@ export function DeckPage() {
               onConfirm={async () => {
                 await api.deleteDeck(id)
                 navigate('/')
+                forgetDeck(id)
               }}
             >
-              <strong>{deckName(deck)}</strong> và {deck.cards.length} thẻ bên trong sẽ bị xóa hẳn.
+              <strong>{deckName(deck)}</strong> và {total} thẻ bên trong sẽ bị xóa hẳn.
             </ConfirmDialog>
           )}
           {deleting && deleting !== 'deck' && (
@@ -210,7 +257,7 @@ export function DeckPage() {
               onClose={() => setDeleting(null)}
               onConfirm={async () => {
                 await api.deleteCard(deleting.id)
-                setCards((cards) => cards.filter((c) => c.id !== deleting.id))
+                patchCards(id, (cards) => cards.filter((c) => c.id !== deleting.id))
               }}
             >
               Thẻ <strong>{deleting.front}</strong> sẽ bị xóa hẳn.

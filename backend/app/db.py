@@ -3,7 +3,7 @@ from collections.abc import Iterator
 from datetime import date, datetime
 from functools import lru_cache
 
-from sqlalchemy import Engine, ForeignKey, NullPool, create_engine, func
+from sqlalchemy import Engine, ForeignKey, create_engine, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .config import get_settings
@@ -40,11 +40,16 @@ class Card(Base):
 
 @lru_cache
 def get_engine() -> Engine:
-    # Supabase's transaction pooler does the pooling and does not support
-    # prepared statements.
+    # Opening a connection takes several round trips to the database, so a server
+    # instance keeps a few for its next requests. pool_pre_ping replaces the ones
+    # that were closed while the instance slept. Supabase's transaction pooler
+    # does not support prepared statements.
     return create_engine(
         get_settings().database_url,
-        poolclass=NullPool,
+        pool_size=2,
+        max_overflow=8,
+        pool_pre_ping=True,
+        pool_recycle=300,
         connect_args={"prepare_threshold": None, "connect_timeout": 10},
     )
 

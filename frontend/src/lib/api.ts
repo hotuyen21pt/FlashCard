@@ -29,11 +29,43 @@ export interface DeckDetail extends Deck {
   cards: Card[]
 }
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export class ApiError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+const writing = new Set<Promise<unknown>>()
+let writes = 0
+
+/** Goes up whenever a change starts or ends. */
+export const writeCount = () => writes
+
+export async function writesSettled() {
+  while (writing.size > 0) await Promise.allSettled(writing)
+}
+
+function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const sent = send<T>(method, path, body)
+  if (method === 'GET') return sent
+  writes++
+  const tracked = sent.finally(() => {
+    writes++
+    writing.delete(tracked)
+  })
+  writing.add(tracked)
+  return tracked
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response
   try {
     response = await fetch('/api' + path, {
       method,
+      // Lets a change finish even if the page is closed right after it.
+      keepalive: method !== 'GET',
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
@@ -47,8 +79,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       (json) => json.detail,
       () => null,
     )
-    throw new Error(
+    throw new ApiError(
       typeof detail === 'string' ? detail : 'Không lưu được. Hãy kiểm tra nội dung rồi thử lại.',
+      response.status,
     )
   }
   return response.status === 204 ? (undefined as T) : response.json()

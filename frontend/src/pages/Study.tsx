@@ -9,9 +9,10 @@ import { ListenCard } from '../components/ListenCard'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { QuizCard } from '../components/QuizCard'
 import { Scenery } from '../components/Scenery'
+import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
-import { api, errorText, type Card, type DeckDetail, type Rating } from '../lib/api'
+import { api, errorText, type Card, type Rating } from '../lib/api'
 import { accent, accentStyle } from '../lib/accent'
 import { feedback } from '../lib/feedback'
 import { waterTree } from '../lib/garden'
@@ -20,6 +21,7 @@ import { shuffle } from '../lib/shuffle'
 import { deckName } from '../lib/format'
 import { RATINGS } from '../lib/ratings'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
+import { freshDeck, loadDeck, patchCards, saveReview, useDeck } from '../lib/store'
 
 const AUTO_READ_KEY = 'flashcard.autoRead'
 
@@ -31,13 +33,15 @@ export function Study() {
   const dueOnly = params.has('due')
   const mode = params.get('mode') ?? 'flip'
   const [reverse] = useState(() => readPref('reverse', false))
-  const [deck, setDeck] = useState<DeckDetail | null>(null)
-  const [queue, setQueue] = useState<Card[]>([])
+  const deck = useDeck(id)
+  // The cards of this session. Later changes to the deck do not reorder it.
+  const start = (cards: Card[]) => inOrder(dueOnly ? cards.filter((card) => card.is_due) : cards)
+  const [started, setStarted] = useState(() => freshDeck(id) !== null)
+  const [queue, setQueue] = useState<Card[]>(() => start(freshDeck(id)?.cards ?? []))
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [message, setMessage] = useState('')
   const [dialog, setDialog] = useState<'add' | 'edit' | 'delete' | null>(null)
-  const [saving, setSaving] = useState(false)
   const [exit, setExit] = useState<Exit | null>(null)
   const [cameBack, setCameBack] = useState(false)
   const [tally, setTally] = useState<Partial<Record<Rating, number>>>({})
@@ -45,15 +49,17 @@ export function Study() {
   const [autoRead, setAutoRead] = useState(() => localStorage.getItem(AUTO_READ_KEY) === '1')
 
   useEffect(() => {
-    api.deck(id).then(
-      (loaded) => {
-        setDeck(loaded)
-        setQueue(inOrder(dueOnly ? loaded.cards.filter((card) => card.is_due) : loaded.cards))
-      },
-      (e) => setMessage(errorText(e)),
-    )
+    if (!started) {
+      loadDeck(id).then(
+        (loaded) => {
+          setQueue(start(loaded.cards))
+          setStarted(true)
+        },
+        (e) => setMessage(errorText(e)),
+      )
+    }
     return stopSpeaking
-  }, [id, dueOnly])
+  }, [id])
 
   const card = queue[index] as Card | undefined
   // What the user sees. With "reverse" on, the two sides trade places.
@@ -63,7 +69,7 @@ export function Study() {
   const text = flipped ? view?.back : view?.front
   const lang = flipped ? viewDeck?.back_lang : viewDeck?.front_lang
 
-  const finished = deck !== null && !card && queue.length > 0
+  const finished = started && !card && queue.length > 0
   useEffect(() => {
     if (!finished) return
     waterTree()
@@ -110,7 +116,7 @@ export function Study() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (dialog || !card || saving || mode !== 'flip') return
+      if (dialog || !card || mode !== 'flip') return
       if (event.key === 'ArrowRight') leave('next')
       if (event.key === 'ArrowLeft' && index > 0) leave('previous')
       if (event.key === ' ' && event.target === document.body) {
@@ -120,27 +126,19 @@ export function Study() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [card, dialog, index, leave, mode, saving])
+  }, [card, dialog, index, leave, mode])
 
-  /** Saves a rating. Returns false, with a message on screen, if that failed. */
-  async function record(rating: Rating) {
-    if (!card || saving || leaving.current) return false
-    setSaving(true)
-    try {
-      const saved = await api.review(card.id, rating)
-      setQueue((old) => {
-        const next = old.map((c) => (c.id === saved.id ? saved : c))
-        // A forgotten card comes back at the end of this session.
-        return rating === 'again' ? [...next, saved] : next
-      })
-      count(rating)
-      return true
-    } catch (e) {
-      setMessage(errorText(e))
-      return false
-    } finally {
-      setSaving(false)
-    }
+  /** The next card does not wait for the server; the store saves in the background. */
+  function record(rating: Rating) {
+    if (!card) return
+    saveReview(card, rating)
+    const rated = { ...card, is_due: rating === 'again' }
+    setQueue((old) => {
+      const next = old.map((c) => (c.id === card.id ? rated : c))
+      // A forgotten card comes back at the end of this session.
+      return rating === 'again' ? [...next, rated] : next
+    })
+    count(rating)
   }
 
   function count(rating: Rating) {
@@ -148,34 +146,32 @@ export function Study() {
     setTally((old) => ({ ...old, [rating]: (old[rating] ?? 0) + 1 }))
   }
 
-  async function rate(rating: Rating) {
-    if (!(await record(rating))) return
+  function rate(rating: Rating) {
+    if (leaving.current) return
+    record(rating)
     feedback.rate(rating)
     leave(rating)
   }
 
   /** After a quiz or listening answer. */
-  async function finish(correct: boolean) {
+  function finish(correct: boolean) {
     // Extra practice must not push a card that is not due further away.
     if (correct && !card?.is_due) count('good')
-    else if (!(await record(correct ? 'good' : 'again'))) return
+    else record(correct ? 'good' : 'again')
     goTo(index + 1)
   }
-
-  const setDeckCards = (update: (cards: Card[]) => Card[]) =>
-    setDeck((old) => old && { ...old, cards: update(old.cards) })
 
   async function remove() {
     if (!card) return
     await api.deleteCard(card.id)
-    setDeckCards((cards) => cards.filter((c) => c.id !== card.id))
+    patchCards(id, (cards) => cards.filter((c) => c.id !== card.id))
     const seen = queue.slice(0, index).filter((c) => c.id !== card.id).length
     setQueue(queue.filter((c) => c.id !== card.id))
     setCameBack(false)
     goTo(seen)
   }
 
-  if (!deck || !viewDeck) {
+  if (!deck || !viewDeck || !started) {
     return (
       <main className="mx-auto max-w-xl px-4 py-6">
         {message ? (
@@ -183,20 +179,25 @@ export function Study() {
             {message}
           </p>
         ) : (
-          <p className="text-muted">Đang tải…</p>
+          <Skeleton className="mt-24 h-96" />
         )}
       </main>
     )
   }
 
-  const busy = saving || exit !== null
+  const busy = exit !== null
 
   return (
     <div style={accentStyle(id)} className="stage overflow-x-clip">
       <Scenery plain />
       <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center gap-1.5">
-          <Link to={`/decks/${id}`} className="btn btn-stage px-2.5" aria-label="Về bộ thẻ">
+          <Link
+            to={`/decks/${id}`}
+            viewTransition
+            className="btn btn-stage px-2.5"
+            aria-label="Về bộ thẻ"
+          >
             <Icon name="back" />
           </Link>
           <h1 className="mx-1 min-w-0 flex-1 truncate font-display text-lg font-bold">
@@ -345,7 +346,6 @@ export function Study() {
                       .filter((c) => c.id !== card.id)
                       .map((c) => (reverse ? c.front : c.back))}
                     active={!dialog}
-                    busy={busy}
                     onDone={finish}
                   />
                 ) : (
@@ -353,7 +353,6 @@ export function Study() {
                     key={`${index}-${view.front}-${view.back}`}
                     card={view}
                     deck={viewDeck}
-                    busy={busy}
                     onRead={read}
                     onDone={finish}
                   />
@@ -403,7 +402,7 @@ export function Study() {
                     Học lại từ đầu
                   </button>
                 )}
-                <Link to={`/decks/${id}`} className="btn btn-stage">
+                <Link to={`/decks/${id}`} viewTransition className="btn btn-stage">
                   Về bộ thẻ
                 </Link>
               </div>
@@ -433,12 +432,12 @@ export function Study() {
                   if (dialog === 'add') {
                     const added = await api.createCard(id, text)
                     setQueue((old) => [...old, added])
-                    setDeckCards((cards) => [...cards, added])
+                    patchCards(id, (cards) => [...cards, added])
                   } else if (card) {
                     const saved = await api.updateCard(card.id, text)
                     const replace = (old: Card[]) => old.map((c) => (c.id === saved.id ? saved : c))
                     setQueue(replace)
-                    setDeckCards(replace)
+                    patchCards(id, replace)
                   }
                   close()
                 }}

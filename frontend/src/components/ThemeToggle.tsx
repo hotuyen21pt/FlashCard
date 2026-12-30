@@ -16,7 +16,8 @@ function toggle(event: MouseEvent) {
   const box = event.currentTarget.getBoundingClientRect()
   root.style.setProperty('--reveal-x', `${box.left + box.width / 2}px`)
   root.style.setProperty('--reveal-y', `${box.top + box.height / 2}px`)
-  document.startViewTransition(swap)
+  root.dataset.revealing = ''
+  document.startViewTransition(swap).finished.finally(() => delete root.dataset.revealing)
 }
 
 /** The page's first theme is set in public/theme.js. */

@@ -8,3 +8,6 @@ export const accent = (color: string) => ({ '--accent': color }) as CSSPropertie
 /** A deck keeps the same colour everywhere, because it comes from its id. */
 export const accentStyle = (deckId: string) =>
   accent(ACCENTS[parseInt(deckId.slice(0, 6), 16) % ACCENTS.length])
+
+/** With class "morph": the box of a deck on one page grows into its box on the next. */
+export const morphStyle = (deckId: string) => ({ '--morph': `deck-${deckId}` }) as CSSProperties

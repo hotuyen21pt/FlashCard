@@ -1,26 +1,38 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import './index.css'
+import { SaveProblem } from './components/SaveProblem'
 import { DeckPage } from './pages/DeckPage'
 import { Home } from './pages/Home'
 import { Study } from './pages/Study'
 
-function App() {
+function Layout() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/decks/:id" element={<DeckPage />} />
-        <Route path="/decks/:id/study" element={<Study />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <>
+      <Outlet />
+      <SaveProblem />
+      {/* The list of decks keeps its place, however the user comes back to it. */}
+      <ScrollRestoration getKey={(location) => (location.pathname === '/' ? '/' : location.key)} />
+    </>
   )
 }
 
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/decks/:id', element: <DeckPage /> },
+      { path: '/decks/:id/study', element: <Study /> },
+      { path: '*', element: <Navigate to="/" replace /> },
+    ],
+  },
+])
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>,
 )

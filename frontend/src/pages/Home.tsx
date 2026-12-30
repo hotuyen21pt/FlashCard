@@ -5,20 +5,43 @@ import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
+import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
-import { api, errorText, type Deck } from '../lib/api'
-import { accent, accentStyle } from '../lib/accent'
+import { api, errorText } from '../lib/api'
+import { accent, accentStyle, morphStyle } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
+import { loadDecks, prefetchDeck, putDeck, useDecks } from '../lib/store'
+
+/** Decks to load ahead, one after the other, so that opening one is instant. */
+const PREFETCH = 6
 
 export function Home() {
   const navigate = useNavigate()
-  const [decks, setDecks] = useState<Deck[] | null>(null)
+  const decks = useDecks()
+  const [rise] = useState(decks === null ? 'animate-rise' : '')
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
-    api.decks().then(setDecks, (e) => setError(errorText(e)))
+    let left = false
+    async function load() {
+      try {
+        const loaded = await loadDecks()
+        const due = loaded.filter((deck) => deck.due_count > 0)
+        const rest = loaded.filter((deck) => deck.due_count === 0)
+        for (const deck of [...due, ...rest].slice(0, PREFETCH)) {
+          if (left) return
+          await prefetchDeck(deck.id)
+        }
+      } catch (e) {
+        setError(errorText(e))
+      }
+    }
+    void load()
+    return () => {
+      left = true
+    }
   }, [])
 
   const nextDeck = decks?.find((deck) => deck.due_count > 0)
@@ -42,10 +65,12 @@ export function Home() {
           {error}
         </p>
       )}
-      {!decks && !error && <p className="text-muted">Đang tải…</p>}
+      {!decks && !error && <Skeleton className="h-56" count={2} />}
       {decks && (
         <>
-          <section className="animate-rise relative flex min-h-56 items-center overflow-hidden rounded-3xl bg-hero p-6 text-on-fill sm:p-10">
+          <section
+            className={`${rise} relative flex min-h-56 items-center overflow-hidden rounded-3xl bg-hero p-6 text-on-fill sm:p-10`}
+          >
             <div className="relative z-10 max-w-md">
               <p className="font-display text-4xl font-bold leading-tight sm:text-5xl">
                 {decks.length === 0
@@ -61,6 +86,7 @@ export function Home() {
                 {nextDeck && (
                   <Link
                     to={`/decks/${nextDeck.id}/study?due=1`}
+                    viewTransition
                     className="btn border-white bg-white text-[#111111] hover:bg-white/90"
                   >
                     <Icon name="play" />
@@ -79,11 +105,16 @@ export function Home() {
             {decks.map((deck, i) => (
               <li
                 key={deck.id}
-                className="animate-rise"
+                className={rise}
+                onPointerEnter={() => prefetchDeck(deck.id)}
+                onFocus={() => prefetchDeck(deck.id)}
                 style={{ ...accentStyle(deck.id), animationDelay: `${Math.min(i, 8) * 50}ms` }}
               >
                 <article className="deck h-full">
-                  <div className="cover flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]">
+                  <div
+                    style={morphStyle(deck.id)}
+                    className="cover morph flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
+                  >
                     <span
                       aria-hidden="true"
                       className="absolute -bottom-10 right-1 font-display text-[10rem] font-bold leading-none text-on-fill/10"
@@ -95,6 +126,7 @@ export function Home() {
                       {/* The link covers the whole box. */}
                       <Link
                         to={`/decks/${deck.id}`}
+                        viewTransition
                         className="line-clamp-3 after:absolute after:inset-0 after:rounded-2xl"
                       >
                         {deckName(deck)}
@@ -105,6 +137,7 @@ export function Home() {
                       {deck.due_count > 0 && (
                         <Link
                           to={`/decks/${deck.id}/study?due=1`}
+                          viewTransition
                           className="btn btn-white relative rounded-full"
                         >
                           Ôn {deck.due_count} thẻ
@@ -131,6 +164,7 @@ export function Home() {
               onCancel={close}
               onSubmit={async (fields) => {
                 const deck = await api.createDeck(fields)
+                putDeck(deck)
                 navigate(`/decks/${deck.id}`)
               }}
             />
