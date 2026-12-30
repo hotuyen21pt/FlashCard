@@ -1,4 +1,7 @@
 import { readTree } from '../lib/garden'
+import { Icon } from './Icon'
+
+const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
 
 /** First day of each stage, and how tall the tree gets while in it. */
 const STAGES = [0, 1, 3, 7, 14, 30]
@@ -66,7 +69,7 @@ export function GrowingTree() {
 }
 
 export function TreeCaption() {
-  const { days, grewToday, resting } = readTree()
+  const { days, week, grewToday, resting } = readTree()
   const hint =
     days === 0
       ? 'Học một thẻ để gieo hạt'
@@ -76,11 +79,29 @@ export function TreeCaption() {
           ? 'Cây đang nghỉ, học hôm nay để cây lớn tiếp'
           : 'Học hôm nay để cây lớn thêm'
   return (
-    <p className="rounded-2xl bg-paper px-5 py-3 text-center shadow-lg">
-      <strong className="title block text-lg">
-        {days === 0 ? 'Cây của bạn' : `Cây của bạn: ${days} ngày học`}
-      </strong>
-      <span className="text-sm text-muted">{hint}</span>
-    </p>
+    <div className="items-center gap-6 rounded-2xl bg-paper px-5 py-3 text-center shadow-lg sm:flex sm:text-left">
+      <div>
+        <strong className="title block text-lg">
+          {days === 0 ? 'Cây của bạn' : `Cây của bạn: ${days} ngày học`}
+        </strong>
+        <p className="text-sm text-muted">{hint}</p>
+      </div>
+      <ol
+        className="mt-2 flex justify-center gap-1.5 text-center sm:mt-0"
+        aria-label="Bảy ngày qua"
+      >
+        {week.map(({ date, studied }) => (
+          <li key={date} className="w-8 text-xs text-muted">
+            <span
+              className={`mx-auto mb-0.5 grid size-6 place-items-center rounded-full ${studied ? 'bg-[#2b7a58] text-white' : 'bg-rule'}`}
+            >
+              {studied && <Icon name="check" />}
+            </span>
+            {WEEKDAYS[new Date(date).getUTCDay()]}
+            <span className="sr-only">{studied ? ': có học' : ': chưa học'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

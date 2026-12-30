@@ -30,7 +30,7 @@ export function MusicPlayer({ className = 'btn-plain' }: { className?: string })
           >
             <Icon name="sound" />
           </button>
-          <div id={id} popover="auto" className="music-panel">
+          <div id={id} popover="auto" className="panel music-panel">
             <label className="block text-sm font-medium">
               Âm lượng nhạc
               <input

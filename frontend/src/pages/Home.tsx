@@ -66,9 +66,9 @@ export function Home() {
         <>
           <section
             style={accent('#6b4fb3')}
-            className={`${rise} relative flex min-h-56 items-center overflow-hidden hero rounded-3xl p-6 sm:p-10`}
+            className={`${rise} relative flex min-h-56 items-center overflow-hidden hero rounded-3xl p-5 sm:p-10`}
           >
-            <div className="relative z-10 max-w-md">
+            <div className="relative z-10 w-full max-w-lg">
               <p className="title w-fit text-4xl leading-tight sm:text-5xl">
                 {decks.length === 0
                   ? 'Chưa có bộ thẻ nào'
@@ -79,22 +79,29 @@ export function Home() {
               {decks.length === 0 && (
                 <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
               )}
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex">
                 {nextDeck && (
                   <Link
                     to={`/decks/${nextDeck.id}/study?due=1`}
                     viewTransition
-                    className="btn border-white bg-white text-[#111111] hover:bg-white/90"
+                    className="btn btn-white max-sm:col-span-2 max-sm:min-h-13 max-sm:text-lg"
                   >
                     <Icon name="play" />
                     Bắt đầu ôn
                   </Link>
                 )}
-                <button className="btn btn-stage" onClick={() => setCreating(true)}>
+                <button
+                  className="btn btn-stage whitespace-nowrap px-1 max-sm:gap-1.5 sm:px-4"
+                  onClick={() => setCreating(true)}
+                >
                   <Icon name="plus" />
                   Tạo bộ thẻ
                 </button>
-                <Link to="/dictation" viewTransition className="btn btn-stage">
+                <Link
+                  to="/dictation"
+                  viewTransition
+                  className="btn btn-stage whitespace-nowrap px-1 max-sm:gap-1.5 sm:px-4"
+                >
                   <Icon name="headphones" />
                   Chép chính tả
                 </Link>
@@ -115,6 +122,18 @@ export function Home() {
                     className="cover morph flex h-full min-h-40 flex-col sm:min-h-48 overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
                   >
                     <CoverArt picture={pictureOf(deck)} />
+                    {/* How much of the deck is not waiting for a review. */}
+                    {deck.card_count > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-1.5 bg-white/50 dark:bg-black/30"
+                      >
+                        <span
+                          className="block h-full origin-left bg-accent-line transition-transform duration-500"
+                          style={{ transform: `scaleX(${1 - deck.due_count / deck.card_count})` }}
+                        />
+                      </span>
+                    )}
                     <p className="text-sm">{formatDate(deck.study_date)}</p>
                     <h2 className="title w-fit text-2xl leading-snug [overflow-wrap:anywhere]">
                       {/* The link covers the whole box. */}
@@ -127,7 +146,10 @@ export function Home() {
                       </Link>
                     </h2>
                     <div className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-4">
-                      <span>{deck.card_count} thẻ</span>
+                      <span>
+                        {deck.card_count} thẻ
+                        {deck.card_count > 0 && deck.due_count === 0 && ', đã ôn xong'}
+                      </span>
                       {deck.due_count > 0 && (
                         <Link
                           to={`/decks/${deck.id}/study?due=1`}

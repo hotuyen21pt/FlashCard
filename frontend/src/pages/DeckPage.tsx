@@ -102,10 +102,10 @@ export function DeckPage() {
           <div className="space-y-5 lg:sticky lg:top-5">
             <section
               style={morphStyle(id)}
-              className="cover morph relative rounded-3xl p-5 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-6"
+              className="morph overflow-hidden rounded-3xl bg-paper text-ink shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)]"
             >
-              <CoverArt picture={pictureOf(deck)} />
-              <div className="flex items-start justify-between gap-3">
+              <div className="cover relative flex min-h-40 items-start justify-between gap-3 p-5 sm:min-h-44 sm:p-6">
+                <CoverArt picture={pictureOf(deck)} />
                 <div className="min-w-0">
                   {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}
                   <h1 className="title w-fit text-3xl leading-tight sm:text-4xl [overflow-wrap:anywhere]">
@@ -131,41 +131,32 @@ export function DeckPage() {
               </div>
 
               {total > 0 && (
-                <div className="mt-5 grid grid-cols-2 gap-2.5">
-                  <Link
-                    to="study"
-                    viewTransition
-                    className="btn btn-white col-span-2 min-h-13 text-lg"
-                  >
+                <div className="grid gap-2.5 p-4 sm:p-5">
+                  <Link to="study" viewTransition className="btn btn-primary min-h-13 text-lg">
                     <Icon name="play" />
                     Học {total} thẻ
                   </Link>
                   {due > 0 && due < total && (
-                    <Link
-                      to="study?due=1"
-                      viewTransition
-                      className="btn btn-stage col-span-2 min-h-12"
-                    >
+                    <Link to="study?due=1" viewTransition className="btn min-h-12">
                       Chỉ ôn {due} thẻ đến hạn
                     </Link>
                   )}
-                  {/* An odd last button takes the whole row. */}
-                  <div className="col-span-2 grid grid-cols-2 gap-2.5">
+                  <div className="grid auto-cols-fr grid-flow-col gap-2.5">
                     {MODES.map(([mode, icon, label]) => (
                       <Link
                         key={mode}
                         to={`study?mode=${mode}`}
                         viewTransition
-                        className="btn btn-stage min-h-12 px-2 last:odd:col-span-2"
+                        className="btn min-h-18 flex-col gap-1 border-transparent bg-accent-soft px-1 text-sm"
                       >
                         <Icon name={icon} />
                         {label}
                       </Link>
                     ))}
                   </div>
+                  <StudyOptions />
                 </div>
               )}
-              {total > 0 && <StudyOptions />}
             </section>
 
             {wide && (

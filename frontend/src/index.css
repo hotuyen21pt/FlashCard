@@ -46,6 +46,9 @@
     --title: 0.38 0.15;
     --shine: rgb(255 255 255 / 0.28);
     --art-mix: white 65%;
+    /* Shapes on a cover: their tone, and how far their hue is from the deck's. */
+    --art: 0.82 0.1;
+    --art-turn: 1.6;
     --soft-mix: 9%;
     --line-mix: 100%;
     /* Lightness and chroma; the hue is the deck's own. */
@@ -77,7 +80,9 @@
     --color-red: #ff9aa0;
     --title: 0.96 0.055;
     --shine: rgb(255 255 255 / 0.06);
-    --art-mix: white 14%;
+    --art-mix: white 34%;
+    --art: 0.43 0.12;
+    --art-turn: 0.7;
     --color-on-fill: #ffffff;
     --soft-mix: 22%;
     --line-mix: 48%;
@@ -164,8 +169,8 @@
   /* A deck has a picture instead of the plain circles. */
   .cover:has(> .cover-art) {
     @apply isolate overflow-hidden;
-    --art-1: oklch(from var(--accent) var(--deep) calc(h + 1.6 * var(--turn)));
-    --art-2: oklch(from var(--accent) var(--deep) calc(h - 35));
+    --art-1: oklch(from var(--accent) var(--art) calc(h + var(--art-turn) * var(--turn)));
+    --art-2: oklch(from var(--accent) var(--art) calc(h - 35));
     --art-light: color-mix(in oklab, var(--art-1), var(--art-mix));
     background: linear-gradient(
       125deg,
@@ -255,7 +260,7 @@
     @apply relative;
   }
   .chip:has(:checked) {
-    @apply border-white bg-white font-semibold text-[#111111];
+    @apply border-accent-line bg-accent-soft font-semibold;
   }
   .chip:has(:focus-visible) {
     outline: 3px solid #2f6fb3;
@@ -392,10 +397,17 @@
     --tree: color-mix(in srgb, var(--accent) 22%, transparent);
     --trunk: color-mix(in srgb, var(--accent) 22%, transparent);
   }
-  .music-panel {
-    @apply w-64 rounded-2xl border border-line bg-paper p-4 text-ink shadow-[0_18px_40px_-10px_rgb(11_16_32/.5)];
+  /* A small box that opens from a button. */
+  .panel {
+    @apply rounded-2xl border border-line bg-paper text-ink shadow-[0_18px_40px_-10px_rgb(11_16_32/.5)];
   }
-  .music-panel:popover-open {
+  .music-panel {
+    @apply w-64 p-4;
+  }
+  .menu {
+    @apply w-60 p-1.5;
+  }
+  .panel:popover-open {
     animation: rise-in 0.25s var(--ease-settle);
   }
   @supports (top: anchor(bottom)) {
@@ -404,6 +416,13 @@
       inset: auto;
       top: calc(anchor(bottom) + 8px);
       left: clamp(8px, anchor(center) - 128px, 100vw - 264px);
+      margin: 0;
+    }
+    .menu {
+      position-anchor: --menu;
+      inset: auto;
+      top: calc(anchor(bottom) + 8px);
+      right: anchor(right);
       margin: 0;
     }
   }
@@ -529,6 +548,12 @@
   }
 }
 
+@keyframes ring {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+
 @keyframes twinkle {
   50% {
     opacity: 0.25;
@@ -548,6 +573,9 @@
   }
 }
 
+@utility animate-ring {
+  animation: ring 0.9s 0.15s var(--ease-settle) backwards;
+}
 @utility animate-twinkle {
   animation: twinkle 4s ease-in-out infinite;
 }

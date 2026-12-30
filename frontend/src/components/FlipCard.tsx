@@ -256,7 +256,7 @@ function Face(props: {
       style={{ transform: props.isBack ? 'rotateY(180deg)' : 'rotateY(0deg)' }}
     >
       <p
-        className={`border-b-2 border-accent px-5 py-3 text-sm font-semibold ${props.isBack ? 'bg-fill-deep text-on-fill' : 'text-ink'}`}
+        className={`border-b-2 border-accent px-5 py-3 text-sm font-semibold text-on-fill ${props.isBack ? 'bg-fill-deep' : 'bg-fill'}`}
       >
         {props.label}
       </p>

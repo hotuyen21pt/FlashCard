@@ -6,9 +6,11 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Dialog } from '../components/Dialog'
 import { exitTime, FlipCard, type Exit } from '../components/FlipCard'
 import { ListenCard } from '../components/ListenCard'
+import { Menu, type MenuItem } from '../components/Menu'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { QuizCard } from '../components/QuizCard'
 import { SpeakCard } from '../components/SpeakCard'
+import { Result } from '../components/Result'
 import { Scenery } from '../components/Scenery'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -137,6 +139,8 @@ export function Study() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (dialog || !card || mode !== 'flip') return
+      // The arrows belong to the volume or the menu while it is open.
+      if (document.querySelector(':popover-open')) return
       if (event.key === 'ArrowRight') leave('next')
       if (event.key === 'ArrowLeft' && index > 0) leave('previous')
       if (event.key === ' ' && event.target === document.body) {
@@ -208,6 +212,21 @@ export function Study() {
   }
 
   const busy = exit !== null
+  const actions: MenuItem[] = [
+    { icon: 'plus', label: 'Thêm thẻ', disabled: busy, onClick: () => setDialog('add') },
+  ]
+  if (card) {
+    actions.push(
+      { icon: 'edit', label: 'Sửa thẻ này', disabled: busy, onClick: () => setDialog('edit') },
+      {
+        icon: 'trash',
+        label: 'Xóa thẻ này',
+        danger: true,
+        disabled: busy,
+        onClick: () => setDialog('delete'),
+      },
+    )
+  }
 
   return (
     <div style={accentStyle(deck)} className="stage overflow-x-clip">
@@ -222,75 +241,51 @@ export function Study() {
           >
             <Icon name="back" />
           </Link>
-          <h1 className="mx-1 min-w-0 flex-1 text-lg">
-            <span className="title block w-fit max-w-full truncate">{deckName(deck)}</span>
-          </h1>
-          <button
-            className="btn btn-stage px-2.5"
-            aria-label="Thêm thẻ"
-            disabled={busy}
-            onClick={() => setDialog('add')}
-          >
-            <Icon name="plus" />
-          </button>
-          {card && (
-            <>
-              <button
-                className="btn btn-stage px-2.5"
-                aria-label="Sửa thẻ này"
-                disabled={busy}
-                onClick={() => setDialog('edit')}
-              >
-                <Icon name="edit" />
-              </button>
-              <button
-                className="btn btn-stage px-2.5"
-                aria-label="Xóa thẻ này"
-                disabled={busy}
-                onClick={() => setDialog('delete')}
-              >
-                <Icon name="trash" />
-              </button>
-            </>
-          )}
+          <div className="mx-1 min-w-0 flex-1">
+            <h1 className="text-lg leading-snug">
+              <span className="title block w-fit max-w-full truncate">{deckName(deck)}</span>
+            </h1>
+            {card && (
+              <p className="text-sm">
+                Thẻ {index + 1} / {queue.length}
+              </p>
+            )}
+          </div>
+          <MusicPlayer className="btn-stage" />
+          <ThemeToggle className="btn-stage" />
+          <Menu items={actions}>
+            {canSpeak && !alwaysReads && (
+              <label className="btn btn-plain w-full justify-start px-3">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-(--accent)"
+                  checked={autoRead}
+                  onChange={(e) => {
+                    setAutoRead(e.target.checked)
+                    localStorage.setItem(AUTO_READ_KEY, e.target.checked ? '1' : '0')
+                    if (!e.target.checked) stopSpeaking()
+                  }}
+                />
+                Tự đọc mỗi thẻ
+              </label>
+            )}
+          </Menu>
         </header>
 
         {card && view ? (
           <>
-            <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-on-fill/20">
+            <div
+              aria-hidden="true"
+              className="mb-4 mt-3 h-2 overflow-hidden rounded-full bg-on-fill/20"
+            >
               <div
                 className="h-full origin-left rounded-full bg-accent-line transition-transform duration-500 ease-settle"
                 style={{ transform: `scaleX(${(index + 1) / queue.length})` }}
               />
             </div>
-            <div className="my-2 flex min-h-11 items-center justify-between text-sm">
-              <span>
-                Thẻ {index + 1} / {queue.length}
-              </span>
-              <div className="ml-auto mr-3 flex gap-1.5">
-                <MusicPlayer className="btn-stage" />
-                <ThemeToggle className="btn-stage" />
-              </div>
-              {canSpeak && !alwaysReads && (
-                <label className="flex min-h-11 cursor-pointer items-center gap-2">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-(--accent)"
-                    checked={autoRead}
-                    onChange={(e) => {
-                      setAutoRead(e.target.checked)
-                      localStorage.setItem(AUTO_READ_KEY, e.target.checked ? '1' : '0')
-                      if (!e.target.checked) stopSpeaking()
-                    }}
-                  />
-                  Tự đọc
-                </label>
-              )}
-            </div>
-
             {mode === 'flip' ? (
               <>
-                <div className="mb-6 max-h-[30rem] min-h-0 flex-1">
+                <div className="mb-6 max-h-[34rem] min-h-0 flex-1">
                   <FlipCard
                     key={`${index}-${card.id}`}
                     card={view}
@@ -341,7 +336,7 @@ export function Study() {
                       {RATINGS.map(({ value, label, color }, i) => (
                         <button
                           key={value}
-                          className="btn animate-rise min-h-14 border-b-4 border-paper border-b-accent-line px-2 font-bold text-ink"
+                          className="btn animate-rise min-h-14 border-b-4 border-transparent border-b-accent-line bg-accent-soft px-2 font-bold text-ink"
                           style={{ ...accent(color), animationDelay: `${i * 45}ms` }}
                           disabled={busy}
                           onClick={() => rate(value)}
@@ -400,28 +395,15 @@ export function Study() {
         ) : (
           <>
             {queue.length > 0 && <Confetti />}
-            <div className="animate-rise m-auto text-center">
-              <p className="title mx-auto mb-6 w-fit text-5xl">
+            <div className="animate-rise m-auto w-full max-w-md rounded-3xl bg-paper p-6 text-center text-ink shadow-[0_24px_50px_-20px_rgb(11_16_32/.55)] sm:p-8">
+              <p className="title mx-auto w-fit text-4xl">
                 {queue.length > 0 ? 'Đã xem hết thẻ' : 'Không có thẻ nào để học'}
               </p>
-              {Object.keys(tally).length > 0 && (
-                <ul className="mb-7 flex justify-center gap-3">
-                  {RATINGS.filter(({ value }) => tally[value]).map(({ value, label, color }) => (
-                    <li
-                      key={value}
-                      className="sheet min-w-18 px-3 py-3 text-ink"
-                      style={accent(color)}
-                    >
-                      <span className="block font-display text-4xl font-bold">{tally[value]}</span>
-                      <span className="text-sm font-medium">{label}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="flex justify-center gap-2">
+              <Result tally={tally} />
+              <div className="mt-6 flex flex-wrap justify-center gap-2.5">
                 {queue.length > 0 && (
                   <button
-                    className="btn btn-white"
+                    className="btn btn-primary min-h-12 flex-1"
                     onClick={() => {
                       setQueue(inOrder(queue.filter((c, i) => queue.indexOf(c) === i)))
                       setTally({})
@@ -432,7 +414,7 @@ export function Study() {
                     Học lại từ đầu
                   </button>
                 )}
-                <Link to={`/decks/${id}`} viewTransition className="btn btn-stage">
+                <Link to={`/decks/${id}`} viewTransition className="btn min-h-12 flex-1">
                   Về bộ thẻ
                 </Link>
               </div>
