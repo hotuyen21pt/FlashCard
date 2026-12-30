@@ -3,10 +3,12 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import './index.css'
+import { BadgeNews } from './components/BadgeNews'
 import { SaveProblem } from './components/SaveProblem'
 import { DeckPage } from './pages/DeckPage'
 import { Dictation } from './pages/Dictation'
 import { Home } from './pages/Home'
+import { Journey } from './pages/Journey'
 import { Study } from './pages/Study'
 
 function Layout() {
@@ -14,6 +16,7 @@ function Layout() {
     <>
       <Outlet />
       <SaveProblem />
+      <BadgeNews />
       {/* The list of decks keeps its place, however the user comes back to it. */}
       <ScrollRestoration getKey={(location) => (location.pathname === '/' ? '/' : location.key)} />
     </>
@@ -27,6 +30,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/decks/:id', element: <DeckPage /> },
       { path: '/decks/:id/study', element: <Study /> },
+      { path: '/journey', element: <Journey /> },
       { path: '/dictation', element: <Dictation /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],

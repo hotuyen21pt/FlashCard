@@ -17,13 +17,25 @@ const SWIPE_DISTANCE = 70
 const FLICK_DISTANCE = 40
 const FLICK_SPEED = 0.3
 const TAP_SLOP = 8
-const MAX_TILT = 9
+const MAX_TILT = 12
+/** How many cards show under this one, and how far apart they lie. */
+const PILE = 3
+const PILE_STEP = 9
+/** The pile has moved up when the card is pulled this far. */
+const PULL_DISTANCE = 220
 /** Time for the stamp to land before a rated card leaves. */
 const STAMP_MS = 200
 const LEAVE_MS = 200
 
 export const exitTime = (exit: Exit) =>
   exit === 'next' || exit === 'previous' ? LEAVE_MS : STAMP_MS + LEAVE_MS
+
+/** Cards in a pile never lie quite straight; the one on top does. */
+function leanOf(place: number) {
+  const turns = [0, 1.1, -1.2, 0.8, 0]
+  const from = Math.min(Math.floor(place), turns.length - 2)
+  return turns[from] + (turns[from + 1] - turns[from]) * (place - from)
+}
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -43,8 +55,8 @@ interface Props {
   deck: DeckFields
   flipped: boolean
   exit: Exit | null
-  /** How many cards are still under this one. */
-  remaining: number
+  /** The fronts of the cards under this one, from the top. */
+  next: string[]
   cameBack: boolean
   canGoBack: boolean
   onFlip(): void
@@ -78,7 +90,7 @@ export function FlipCard(props: Props) {
 
   function lean(event: PointerEvent<HTMLDivElement>) {
     const el = tilt.current
-    if (!el || event.pointerType !== 'mouse' || still()) return
+    if (!el || still()) return
     const box = event.currentTarget.getBoundingClientRect()
     const x = (event.clientX - box.left) / box.width
     const y = (event.clientY - box.top) / box.height
@@ -98,16 +110,18 @@ export function FlipCard(props: Props) {
     el.style.setProperty('--rx', '0deg')
   }
 
-  function down(event: PointerEvent) {
+  function down(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || exit) return
     start.current = { x: event.clientX, y: event.clientY }
     last.current = { x: event.clientX, at: event.timeStamp, speed: 0 }
     moved.current = false
+    // A finger has no hover, so the card leans towards where it is pressed.
+    if (event.pointerType !== 'mouse') lean(event)
   }
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!start.current) {
-      lean(event)
+      if (event.pointerType === 'mouse') lean(event)
       return
     }
     const dx = event.clientX - start.current.x
@@ -117,8 +131,8 @@ export function FlipCard(props: Props) {
       moved.current = true
       event.currentTarget.setPointerCapture(event.pointerId)
       setDragging(true)
-      straighten()
     }
+    lean(event)
     const { x, at, speed } = last.current
     const time = event.timeStamp - at
     if (time > 0) {
@@ -146,6 +160,7 @@ export function FlipCard(props: Props) {
   }
 
   function cancel() {
+    straighten()
     start.current = null
     setDragging(false)
     setOffset(0)
@@ -165,25 +180,36 @@ export function FlipCard(props: Props) {
   }
 
   const rating = RATINGS.find((r) => r.value === exit)
-  // While this card leaves, the pile moves up one place to meet the next one.
-  const advance = exit && exit !== 'previous' ? 1 : 0
+  // While this card is pulled away or leaves, the pile moves up to take its place.
+  const pulled = Math.min(1, Math.max(0, -offset / PULL_DISTANCE))
+  const advance = exit ? (exit === 'previous' ? 0 : 1) : pulled
 
   return (
     <div className="relative h-full w-full">
-      {[2, 1].map(
-        (depth) =>
-          depth <= props.remaining && (
+      {/* One more than shows: it fades in at the bottom when the pile moves up. */}
+      {props.next
+        .slice(0, PILE + 1)
+        .map((text, i) => {
+          const place = i + 1 - advance
+          const time = exit ? exitTime(exit) : 250
+          return (
             <div
-              key={depth}
+              key={i}
               aria-hidden="true"
-              className="absolute inset-0 origin-bottom rounded-2xl border border-line bg-paper"
+              className="pile absolute inset-0 origin-bottom"
               style={{
-                transform: `translateY(${(depth - advance) * 12}px) scale(${1 - (depth - advance) * 0.05}) rotate(${(depth - advance) * (depth === 1 ? 1.2 : -0.9)}deg)`,
-                transition: exit ? `transform ${exitTime(exit)}ms var(--ease-settle)` : undefined,
+                transform: `translateY(${place * PILE_STEP}px) scale(${1 - place * 0.045}) rotate(${leanOf(place)}deg)`,
+                opacity: place > PILE ? 0 : 1,
+                transition: dragging
+                  ? 'none'
+                  : `transform ${time}ms var(--ease-settle), opacity ${time}ms`,
               }}
-            />
-          ),
-      )}
+            >
+              <Face label="Mặt trước" text={i === 0 ? text : ''} lang={deck.front_lang} hidden />
+            </div>
+          )
+        })
+        .reverse()}
 
       <div className={`relative h-full w-full ${props.cameBack ? 'animate-from-left' : ''}`}>
         <div

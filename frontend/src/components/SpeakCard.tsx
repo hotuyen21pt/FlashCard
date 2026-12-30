@@ -6,6 +6,7 @@ import { dictate, stopSpeaking } from '../lib/speech'
 import { Icon } from './Icon'
 import { Marked } from './Marked'
 import { QuestionSheet } from './QuestionSheet'
+import { SoundIcon, Wave } from './Wave'
 
 interface Props {
   card: CardText
@@ -19,6 +20,7 @@ export function SpeakCard({ card, deck, onRead, onDone }: Props) {
   const lang = deck.front_lang
   const recognition = useRef<ReturnType<typeof dictate> | null>(null)
   const [listening, setListening] = useState(false)
+  const [heard, setHeard] = useState(false)
   const [message, setMessage] = useState('')
   const [result, setResult] = useState<ReturnType<typeof compareSentence> | null>(null)
 
@@ -42,7 +44,9 @@ export function SpeakCard({ card, deck, onRead, onDone }: Props) {
         feedback.answer(best.correct)
       },
       onError: setMessage,
+      onVoice: setHeard,
       onEnd() {
+        setHeard(false)
         recognition.current = null
         setListening(false)
       },
@@ -63,7 +67,7 @@ export function SpeakCard({ card, deck, onRead, onDone }: Props) {
           {card.back}
         </p>
         <button type="button" className="btn btn-plain mt-2" disabled={listening} onClick={onRead}>
-          <Icon name="sound" />
+          <SoundIcon />
           Nghe mẫu
         </button>
       </QuestionSheet>
@@ -77,12 +81,22 @@ export function SpeakCard({ card, deck, onRead, onDone }: Props) {
           aria-label={listening ? 'Dừng nghe' : result ? 'Nói lại' : 'Bấm để nói'}
           onClick={toggle}
         >
-          <span className="scale-150">
-            <Icon name="mic" />
-          </span>
+          {listening ? (
+            <Wave big quiet={!heard} />
+          ) : (
+            <span className="scale-150">
+              <Icon name="mic" />
+            </span>
+          )}
         </button>
         <span aria-hidden="true" className="text-sm font-medium">
-          {listening ? 'Đang nghe, bạn nói đi' : result ? 'Nói lại' : 'Bấm để nói'}
+          {listening
+            ? heard
+              ? 'Đang nghe bạn nói'
+              : 'Bạn nói đi'
+            : result
+              ? 'Nói lại'
+              : 'Bấm để nói'}
         </span>
       </div>
 

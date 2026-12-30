@@ -1,4 +1,5 @@
-import { readTree } from '../lib/garden'
+import { Link } from 'react-router'
+import { useProgress } from '../lib/progress'
 import { Icon } from './Icon'
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
@@ -8,7 +9,7 @@ const STAGES = [0, 1, 3, 7, 14, 30]
 
 /** The user's own tree. It stands on the middle hill, with its foot at 0,0. */
 export function GrowingTree() {
-  const { days, resting } = readTree()
+  const { days, resting } = useProgress().tree
   const stage = STAGES.findLastIndex((from) => days >= from)
   const next = STAGES[stage + 1]
   const progress = next ? (days - STAGES[stage]) / (next - STAGES[stage]) : 1
@@ -69,7 +70,7 @@ export function GrowingTree() {
 }
 
 export function TreeCaption() {
-  const { days, week, grewToday, resting } = readTree()
+  const { days, week, grewToday, resting } = useProgress().tree
   const hint =
     days === 0
       ? 'Học một thẻ để gieo hạt'
@@ -102,6 +103,9 @@ export function TreeCaption() {
           </li>
         ))}
       </ol>
+      <Link to="/journey" viewTransition className="btn mt-3 max-sm:w-full sm:mt-0">
+        Xem khu vườn
+      </Link>
     </div>
   )
 }

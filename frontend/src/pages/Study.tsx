@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { Cat, useSleepy } from '../components/Cat'
 import { CardForm } from '../components/CardForm'
+import { ComboBurst, ComboCount, comboLevel } from '../components/Combo'
 import { Confetti } from '../components/Confetti'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Dialog } from '../components/Dialog'
@@ -14,12 +16,15 @@ import { Result } from '../components/Result'
 import { Scenery } from '../components/Scenery'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { SoundIcon } from '../components/Wave'
 import { Icon } from '../components/Icon'
 import { api, errorText, OfflineError, type Card, type Rating } from '../lib/api'
 import { accent, accentStyle } from '../lib/accent'
 import { feedback } from '../lib/feedback'
 import { waterTree } from '../lib/garden'
+import { recordAnswer, recordFinish } from '../lib/progress'
 import { readPref } from '../lib/prefs'
+import { useLook } from '../lib/look'
 import { shuffle } from '../lib/shuffle'
 import { deckName } from '../lib/format'
 import { RATINGS } from '../lib/ratings'
@@ -45,6 +50,7 @@ export function Study() {
   const mode = params.get('mode') ?? 'flip'
   const [reverse] = useState(() => readPref('reverse', false))
   const deck = useDeck(id)
+  const { cat } = useLook()
   // The cards of this session. Later changes to the deck do not reorder it.
   const start = (cards: Card[]) => inOrder(dueOnly ? cards.filter((card) => card.is_due) : cards)
   const [started, setStarted] = useState(() => freshDeck(id) !== null)
@@ -56,6 +62,9 @@ export function Study() {
   const [exit, setExit] = useState<Exit | null>(null)
   const [cameBack, setCameBack] = useState(false)
   const [tally, setTally] = useState<Partial<Record<Rating, number>>>({})
+  /** The latest answer, and how many were right in a row. */
+  const [run, setRun] = useState({ answers: 0, right: true, combo: 0 })
+  const sleepy = useSleepy(`${index} ${flipped} ${run.answers}`)
   const leaving = useRef(false)
   const [autoRead, setAutoRead] = useState(() => localStorage.getItem(AUTO_READ_KEY) === '1')
 
@@ -93,6 +102,7 @@ export function Study() {
   useEffect(() => {
     if (!finished) return
     waterTree()
+    if (deck && Object.keys(tally).length > 0) recordFinish(deck)
     feedback.done()
   }, [finished])
 
@@ -168,7 +178,11 @@ export function Study() {
   }
 
   function count(rating: Rating) {
-    waterTree()
+    const right = rating !== 'again'
+    const combo = right ? run.combo + 1 : 0
+    setRun({ answers: run.answers + 1, right, combo })
+    recordAnswer(right, combo)
+    if (comboLevel(combo) > 0) feedback.combo(comboLevel(combo))
     setTally((old) => ({ ...old, [rating]: (old[rating] ?? 0) + 1 }))
   }
 
@@ -212,6 +226,8 @@ export function Study() {
   }
 
   const busy = exit !== null
+  const done = (index + 1) / queue.length
+  const mood = sleepy ? 'asleep' : run.answers === 0 ? 'calm' : run.right ? 'happy' : 'oops'
   const actions: MenuItem[] = [
     { icon: 'plus', label: 'Thêm thẻ', disabled: busy, onClick: () => setDialog('add') },
   ]
@@ -246,9 +262,12 @@ export function Study() {
               <span className="title block w-fit max-w-full truncate">{deckName(deck)}</span>
             </h1>
             {card && (
-              <p className="text-sm">
-                Thẻ {index + 1} / {queue.length}
-              </p>
+              <div className="flex min-h-6 items-center gap-2">
+                <p className="text-sm">
+                  Thẻ {index + 1} / {queue.length}
+                </p>
+                <ComboCount combo={run.combo} />
+              </div>
             )}
           </div>
           <MusicPlayer className="btn-stage" />
@@ -274,25 +293,34 @@ export function Study() {
 
         {card && view ? (
           <>
-            <div
-              aria-hidden="true"
-              className="mb-4 mt-3 h-2 overflow-hidden rounded-full bg-on-fill/20"
-            >
+            <div className={`relative mb-4 mt-3 ${cat ? 'tall:mt-11' : ''}`}>
+              <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-on-fill/20">
+                <div
+                  className="h-full origin-left rounded-full bg-accent-line transition-transform duration-500 ease-settle"
+                  style={{ transform: `scaleX(${done})` }}
+                />
+              </div>
+              {/* The cat walks along the bar with the user. */}
               <div
-                className="h-full origin-left rounded-full bg-accent-line transition-transform duration-500 ease-settle"
-                style={{ transform: `scaleX(${(index + 1) / queue.length})` }}
-              />
+                className="absolute bottom-full left-0 hidden w-[calc(100%-3.5rem)] transition-transform duration-700 ease-settle tall:block"
+                style={{ transform: `translateX(${done * 100}%)` }}
+              >
+                <Cat key={run.answers} mood={mood} />
+              </div>
+              <ComboBurst combo={run.combo} />
             </div>
             {mode === 'flip' ? (
               <>
-                <div className="mb-6 max-h-[34rem] min-h-0 flex-1">
+                <div className="mb-8 max-h-[34rem] min-h-0 flex-1">
                   <FlipCard
                     key={`${index}-${card.id}`}
                     card={view}
                     deck={viewDeck}
                     flipped={flipped}
                     exit={exit}
-                    remaining={queue.length - index - 1}
+                    next={queue
+                      .slice(index + 1, index + 5)
+                      .map(({ front, back }) => (reverse ? back : front))}
                     cameBack={cameBack}
                     canGoBack={index > 0}
                     onFlip={flip}
@@ -312,7 +340,7 @@ export function Study() {
                   </button>
                   {canSpeak && (
                     <button className="btn btn-stage" onClick={read}>
-                      <Icon name="sound" />
+                      <SoundIcon />
                       Nghe
                     </button>
                   )}
@@ -407,6 +435,7 @@ export function Study() {
                     onClick={() => {
                       setQueue(inOrder(queue.filter((c, i) => queue.indexOf(c) === i)))
                       setTally({})
+                      setRun({ answers: 0, right: true, combo: 0 })
                       setCameBack(false)
                       goTo(0)
                     }}

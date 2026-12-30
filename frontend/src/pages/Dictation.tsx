@@ -6,11 +6,12 @@ import { Marked } from '../components/Marked'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { SoundIcon } from '../components/Wave'
 import { accent } from '../lib/accent'
 import { readPassage, SAMPLES, savePassage, splitSentences } from '../lib/dictation'
 import { compareSentence } from '../lib/diff'
 import { feedback } from '../lib/feedback'
-import { waterTree } from '../lib/garden'
+import { recordAnswer } from '../lib/progress'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
 
 const MAX_TEXT = 5000
@@ -177,7 +178,7 @@ function Practice({ sentences, lang, onRestart, onLeave }: PracticeProps) {
     const compared = compareSentence(text, sentence, lang)
     setResults([...results, { ...compared, sentence }])
     feedback.answer(compared.correct)
-    waterTree()
+    recordAnswer(compared.correct)
   }
 
   function next() {
@@ -222,7 +223,7 @@ function Practice({ sentences, lang, onRestart, onLeave }: PracticeProps) {
           className="btn btn-primary min-h-13 w-full rounded-xl px-5 sm:w-auto"
           onClick={() => read()}
         >
-          <Icon name="sound" />
+          <SoundIcon />
           Nghe lại
         </button>
         <div

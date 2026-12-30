@@ -56,6 +56,37 @@ class ReviewIn(BaseModel):
     id: uuid.UUID | None = None
 
 
+Count = Annotated[int, Field(ge=0, le=10_000_000)]
+CoverPlace = Annotated[int, Field(ge=0, le=5)]
+BadgeId = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]{1,20}$")]
+
+
+class Plant(BaseModel):
+    deck_id: uuid.UUID
+    color: CoverPlace
+    picture: CoverPlace
+    times: Count
+    last: date
+
+
+class ProgressIn(BaseModel):
+    """What one device has studied. Kept in step with frontend/src/lib/progress.ts."""
+
+    # Limits on the lists keep one request from filling the database.
+    log: Annotated[dict[date, Count], Field(max_length=1100)]
+    right: Count
+    best_combo: Count
+    plants: Annotated[list[Plant], Field(max_length=500)]
+    badges: Annotated[dict[BadgeId, date], Field(max_length=50)]
+    tree_days: Count
+    tree_last: date | None
+
+
+class ProgressOut(BaseModel):
+    device_id: uuid.UUID
+    data: dict
+
+
 class CardOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

@@ -1,8 +1,8 @@
-// The tree on the hills grows by one step for each day of study on this device.
+// The tree on the hills grows by one step for each day of study. This file is the part
+// that belongs to this device; progress.ts adds the other devices.
 import { localToday } from './format'
 
 const KEY = 'flashcard.tree'
-const REST_AFTER_DAYS = 3
 const WEEK = 7
 
 interface Saved {
@@ -12,7 +12,7 @@ interface Saved {
   recent: string[]
 }
 
-function load(): Saved {
+export function loadTree(): Saved {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '')
     if (Number.isInteger(saved.days) && saved.days > 0 && typeof saved.last === 'string') {
@@ -26,20 +26,9 @@ function load(): Saved {
   return { days: 0, last: '', recent: [] }
 }
 
-export function readTree() {
-  const { days, last, recent } = load()
-  const today = localToday()
-  const away = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000) : 0
-  const week = Array.from({ length: WEEK }, (_, i) => localToday(i - WEEK + 1)).map((date) => ({
-    date,
-    studied: recent.includes(date),
-  }))
-  return { days, week, grewToday: last === today, resting: away > REST_AFTER_DAYS }
-}
-
 /** Call after studying. Only the first call of a day makes the tree grow. */
 export function waterTree() {
-  const { days, last, recent } = load()
+  const { days, last, recent } = loadTree()
   const today = localToday()
   if (last === today) return
   const next: Saved = { days: days + 1, last: today, recent: [...recent, today].slice(-WEEK) }

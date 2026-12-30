@@ -2,9 +2,9 @@ import { useState, type FormEvent } from 'react'
 import type { CardText, DeckFields } from '../lib/api'
 import { compare, normalize } from '../lib/diff'
 import { feedback } from '../lib/feedback'
-import { Icon } from './Icon'
 import { Marked } from './Marked'
 import { QuestionSheet } from './QuestionSheet'
+import { SoundIcon } from './Wave'
 
 interface Props {
   card: CardText
@@ -43,7 +43,7 @@ export function ListenCard({ card, deck, onRead, onDone }: Props) {
               aria-label="Nghe lại"
               onClick={onRead}
             >
-              <Icon name="sound" />
+              <SoundIcon />
             </button>
             {hint ? (
               <p lang={deck.back_lang} className="mt-3 [overflow-wrap:anywhere]">

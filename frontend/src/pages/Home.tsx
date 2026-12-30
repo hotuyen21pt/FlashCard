@@ -3,15 +3,18 @@ import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
+import { Cat } from '../components/Cat'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
+import { SkinPicker } from '../components/SkinPicker'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText } from '../lib/api'
 import { accent, accentStyle, morphStyle, pictureOf } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
+import { BADGES, syncProgress, useProgress } from '../lib/progress'
 import {
   hasDecks,
   isProblem,
@@ -33,6 +36,7 @@ export function Home() {
   const online = useOnline()
   useEffect(() => {
     setError('')
+    void syncProgress()
     loadDecks()
       .then(loadLibrary)
       .catch((e) => {
@@ -47,10 +51,11 @@ export function Home() {
     <main className="mx-auto max-w-4xl px-4 py-5">
       <Scenery />
       <header className="mb-5 flex items-center gap-3">
-        <img src="/icon.svg" alt="" className="size-9 -rotate-6" />
+        <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
         <h1 className="title text-2xl">Flashcard</h1>
         <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
         <div className="ml-auto flex sm:ml-0">
+          <SkinPicker />
           <MusicPlayer />
           <ThemeToggle />
         </div>
@@ -109,6 +114,7 @@ export function Home() {
             </div>
             <HeroCards />
           </section>
+          <JourneyLink className={rise} />
           <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {decks.map((deck, i) => (
               <li
@@ -188,6 +194,38 @@ export function Home() {
         </Dialog>
       )}
     </main>
+  )
+}
+
+/** The cat sleeps on it until something was studied today. */
+function JourneyLink({ className }: { className: string }) {
+  const { streak, badges, tree } = useProgress()
+  const earned = BADGES.filter((badge) => badges[badge.id]).length
+  return (
+    <div className={`${className} relative mt-14`}>
+      <span className="absolute bottom-full right-6 -mb-0.5">
+        <Cat mood={tree.grewToday ? 'happy' : 'asleep'} />
+      </span>
+      <Link
+        to="/journey"
+        viewTransition
+        className="sheet flex min-h-14 flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-4 py-3 transition hover:brightness-95 sm:px-6"
+      >
+        <span className="flex items-center gap-1.5 font-semibold">
+          <span className="text-[#c2410c] dark:text-[#ffb15c]">
+            <Icon name="flame" />
+          </span>
+          {streak > 0 ? `${streak} ngày liền` : 'Học hôm nay để bắt đầu chuỗi'}
+        </span>
+        <span className="text-muted">
+          {earned} / {BADGES.length} huy hiệu
+        </span>
+        <span className="ml-auto flex items-center gap-1 text-sm font-medium">
+          <span className="max-sm:sr-only">Hành trình của bạn</span>
+          <Icon name="next" />
+        </span>
+      </Link>
+    </div>
   )
 }
 

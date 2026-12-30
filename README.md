@@ -55,7 +55,13 @@ Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website 
 
 Trong Trắc nghiệm, Nghe và gõ, Luyện nói, trả lời sai thì thẻ được hỏi lại ở cuối lượt. Trả lời đúng một thẻ chưa đến hạn không làm thay đổi lịch ôn.
 
-Các tùy chọn (đảo chiều, trộn thẻ, âm thanh và rung) và cây lớn dần theo số ngày học được lưu trong trình duyệt của từng thiết bị, không lưu vào database. iPhone không hỗ trợ rung trên web.
+Các tùy chọn (đảo chiều, trộn thẻ, âm thanh và rung, giao diện, hoa lá rơi, mèo) được lưu trong trình duyệt của từng thiết bị, không lưu vào database. iPhone không hỗ trợ rung trên web.
+
+## Hành trình
+
+Trang `/journey` có khu vườn (học xong một bộ thẻ thì có một cây hoa), lịch học tô màu và huy hiệu. Mỗi thiết bị giữ tiến độ của mình và gửi lên bảng `progress` trong Supabase; app cộng tất cả thiết bị lại, nên điện thoại và máy tính thấy cùng một khu vườn. Vì không có đăng nhập, tiến độ cũng là của chung như thẻ. Nếu chưa chạy `0004_progress.sql`, app vẫn học bình thường và chỉ giữ tiến độ trên thiết bị. Mã nằm trong `frontend/src/lib/progress.ts`.
+
+Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. Các bộ giao diện nằm trong `frontend/src/lib/look.ts` và phần `data-skin` của `frontend/src/index.css`.
 
 ## Chép chính tả
 

@@ -4,6 +4,7 @@ from datetime import date, datetime
 from functools import lru_cache
 
 from sqlalchemy import Engine, ForeignKey, create_engine, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from .config import get_settings
@@ -39,6 +40,14 @@ class Card(Base):
     due_on: Mapped[date]
     last_review: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Progress(Base):
+    __tablename__ = "progress"
+
+    device_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    data: Mapped[dict] = mapped_column(JSONB)
+    updated_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
 @lru_cache

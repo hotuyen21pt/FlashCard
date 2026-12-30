@@ -123,6 +123,10 @@ export const api = {
     request<Card>('POST', `/decks/${deckId}/cards`, { ...card, id }),
   updateCard: (id: string, card: CardText) => request<Card>('PUT', `/cards/${id}`, card),
   deleteCard: (id: string) => request<void>('DELETE', `/cards/${id}`),
+  // Not counted as a change: decks and cards do not depend on it.
+  progress: () => send<unknown>('GET', '/progress'),
+  saveProgress: (deviceId: string, progress: unknown) =>
+    send<void>('PUT', `/progress/${deviceId}`, progress),
   review: (cardId: string, id: string, rating: Rating) =>
     request<Card>('POST', `/cards/${cardId}/review`, { rating, id }),
 }

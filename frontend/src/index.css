@@ -9,6 +9,9 @@
    own --accent; every tint below is mixed from it, for day and for night. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
+/* Tall enough for the cat above the card. */
+@custom-variant tall (@media (height >= 41rem));
+
 @theme {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', sans-serif;
@@ -68,6 +71,23 @@
     --own-tree: #3f9460;
     --soil: #9c7a58;
     --fruit: #ff7b7f;
+    /* Lightness and chroma of the flowers. */
+    --bloom: 0.74 0.15;
+    --sand: #f3dfb0;
+    --sun: #ffcf6b;
+    --sky-low: transparent;
+    --hero-1: #ffe5a6;
+    --hero-2: #ffd0b5;
+    --hero-3: #f8c8e0;
+    --fur: #f0a35c;
+    --belly: #fff1dc;
+    --stripe: #c9742f;
+    /* Squares of the study calendar: one hue, darker for more answers. */
+    --day-0: #e4eaee;
+    --day-1: #b5dcc4;
+    --day-2: #7cbf98;
+    --day-3: #41976b;
+    --day-4: #1b6544;
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
@@ -102,6 +122,130 @@
     --own-tree: #3c8f6c;
     --soil: #33374c;
     --fruit: #ff9aa0;
+    --bloom: 0.68 0.14;
+    --sand: #4a4a55;
+    --hero-1: #26345a;
+    --hero-2: #3a3068;
+    --hero-3: #552d5c;
+    /* At night more answers are lighter, so that they stand out in the same way. */
+    --day-0: #2b3653;
+    --day-1: #24564a;
+    --day-2: #2f7d60;
+    --day-3: #4bab80;
+    --day-4: #93e0b5;
+  }
+
+  /* The other looks. Each one changes the desk, the hills and the banner. */
+  :root[data-theme='light'][data-skin='sakura'] {
+    --color-desk: #fdeaf1;
+    --color-line: #dfc0cd;
+    --color-rule: #f0d9e2;
+    --hill-far: #fbd3e0;
+    --hill-mid: #f3bdd0;
+    --hill-near: #e7a5be;
+    --tree: #ef8fb1;
+    --trunk: #8d6470;
+    --roof: #b5607f;
+    --hero-1: #ffe1ea;
+    --hero-2: #fccfdf;
+    --hero-3: #e6cdf5;
+  }
+  :root[data-theme='dark'][data-skin='sakura'] {
+    --color-desk: #20152a;
+    --color-paper: #32233f;
+    --color-line: #64496f;
+    --color-rule: #4a3656;
+    --hill-far: #38213f;
+    --hill-mid: #45284a;
+    --hill-near: #331c39;
+    --tree: #8a466b;
+    --trunk: #2b1b30;
+    --hero-1: #4c2549;
+    --hero-2: #452a62;
+    --hero-3: #6a2c52;
+  }
+  :root[data-theme='light'][data-skin='ocean'] {
+    --color-desk: #d8f1f6;
+    --hill-far: #a5dcea;
+    --hill-mid: #7cc7dc;
+    --hill-near: #f0dcae;
+    --hero-1: #c3f0ee;
+    --hero-2: #b5e0f6;
+    --hero-3: #cdd3fa;
+  }
+  :root[data-theme='dark'][data-skin='ocean'] {
+    --color-desk: #08192a;
+    --color-paper: #12304a;
+    --color-line: #33587a;
+    --color-rule: #24465f;
+    --hill-far: #0f3350;
+    --hill-mid: #124563;
+    --hill-near: #37405a;
+    --hero-1: #0f4a5c;
+    --hero-2: #1a3d6e;
+    --hero-3: #37357a;
+  }
+  :root[data-theme='light'][data-skin='forest'] {
+    --color-desk: #e3f0e2;
+    --color-line: #b9ccb8;
+    --color-rule: #d2e1d1;
+    --hill-far: #a9cfb0;
+    --hill-mid: #5f9a76;
+    --hill-near: #34694e;
+    --tree: #2b5f45;
+    --trunk: #4f3b2b;
+    --own-tree: #7cc36a;
+    --hero-1: #e6f0b4;
+    --hero-2: #c4e6b8;
+    --hero-3: #aee0cf;
+  }
+  :root[data-theme='dark'][data-skin='forest'] {
+    --color-desk: #0c1713;
+    --color-paper: #182b24;
+    --color-line: #3a5a4c;
+    --color-rule: #2a4338;
+    --hill-far: #14302a;
+    --hill-mid: #113427;
+    --hill-near: #0b211a;
+    --tree: #1c4b38;
+    --trunk: #1c211c;
+    --own-tree: #4c9f63;
+    --hero-1: #1b4436;
+    --hero-2: #23503a;
+    --hero-3: #3d4c1e;
+  }
+  :root[data-theme='light'][data-skin='paper'] {
+    --color-desk: #f4ead7;
+    --color-paper: #fffaf0;
+    --color-line: #d3c09c;
+    --color-rule: #eadcc2;
+    --hill-far: #e8d7b6;
+    --hill-mid: #dcc7a0;
+    --hill-near: #c9b083;
+    --tree: #a3946a;
+    --trunk: #84694a;
+    --own-tree: #6f8f56;
+    --roof: #b0694b;
+    --cloud: #fffaf0cc;
+    --hero-1: #fbe7bd;
+    --hero-2: #f3d6b0;
+    --hero-3: #ecc9b4;
+  }
+  :root[data-theme='dark'][data-skin='paper'] {
+    --color-desk: #1c1814;
+    --color-paper: #2f2820;
+    --color-line: #645541;
+    --color-rule: #4a3f31;
+    --color-muted: #c4b59d;
+    --hill-far: #2e271e;
+    --hill-mid: #3a3022;
+    --hill-near: #292118;
+    --tree: #544b2f;
+    --trunk: #231c15;
+    --cloud: #3a3226;
+    --hero-1: #4d3a20;
+    --hero-2: #55331f;
+    --hero-3: #52282a;
   }
   html:has(dialog[open]) {
     overflow: hidden;
@@ -186,13 +330,7 @@
     background:
       radial-gradient(circle at 100% 100%, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
       radial-gradient(circle at 100% 100%, var(--shine) 0 15rem, transparent calc(15rem + 1px)),
-      linear-gradient(120deg, #ffe5a6, #ffd0b5 55%, #f8c8e0);
-  }
-  [data-theme='dark'] .hero {
-    background:
-      radial-gradient(circle at 100% 100%, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
-      radial-gradient(circle at 100% 100%, var(--shine) 0 15rem, transparent calc(15rem + 1px)),
-      linear-gradient(120deg, #26345a, #3a3068 55%, #552d5c);
+      linear-gradient(120deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
   }
   /* Text that blends through three hues. All have the same lightness, so it
      reads equally well from end to end. */
@@ -312,7 +450,7 @@
     @apply h-full w-full;
     transform-style: preserve-3d;
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    transition: transform 0.2s ease-out;
+    transition: transform 0.18s ease-out;
   }
   .flipper {
     @apply relative h-full w-full;
@@ -336,21 +474,167 @@
     );
     mask-image: radial-gradient(ellipse 75% 42% at center, transparent 45%, #000);
   }
+  /* Light on a glossy card: a bright spot where the pointer is, and a faint
+     rainbow band that slides across as the card leans. */
   .glare {
     @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300;
-    background: radial-gradient(
-      circle at var(--gx, 50%) var(--gy, 50%),
-      color-mix(in srgb, var(--accent) 11%, transparent),
-      transparent 55%
-    );
+    background:
+      radial-gradient(
+        circle at var(--gx, 50%) var(--gy, 50%),
+        color-mix(in srgb, var(--accent) 11%, transparent),
+        transparent 55%
+      ),
+      linear-gradient(
+          115deg,
+          transparent 38%,
+          rgb(255 120 160 / 0.13) 44%,
+          rgb(255 214 102 / 0.16) 48%,
+          rgb(110 220 190 / 0.16) 52%,
+          rgb(110 160 255 / 0.15) 56%,
+          transparent 62%
+        )
+        calc(100% - var(--gx, 50%)) 0 / 260% 100%;
   }
   .tilt[data-hover] .glare {
     opacity: 1;
+  }
+  /* Cards under the study card. Only the top one of them can be seen, so the rest
+     need no shadow of their own size. */
+  .pile .face {
+    box-shadow:
+      0 0 0 1px var(--color-line),
+      0 6px 14px -8px rgb(31 42 68 / 0.35);
   }
   .stamp {
     @apply pointer-events-none absolute left-1/2 top-[22%] rounded-xl border-4 bg-paper/90 px-5 py-1 text-4xl font-bold uppercase;
     transform: translateX(-50%) rotate(-12deg);
     animation: stamp 0.24s var(--ease-settle);
+  }
+
+  /* Three, five, ten right answers in a row. */
+  .combo {
+    @apply relative grid place-items-center;
+    animation: combo 1.5s 0.2s both;
+  }
+  .combo-text {
+    @apply flex items-center gap-1.5 rounded-full bg-paper px-5 py-2 font-display text-2xl font-bold text-ink shadow-xl;
+    border: 3px solid #f2b01e;
+  }
+  .combo[data-level='2'] .combo-text {
+    @apply text-3xl;
+    border-color: #f07f2e;
+  }
+  .combo[data-level='3'] .combo-text {
+    @apply text-4xl;
+    border-color: #e5484d;
+  }
+  .spark {
+    @apply absolute left-1/2 top-1/2 size-2.5 rounded-full;
+    animation: spark 0.8s 0.25s var(--ease-settle) both;
+  }
+
+  /* The cat. It moves a little all the time and a lot after an answer. */
+  .cat-tail {
+    transform-origin: 46px 47px;
+    animation: tail 3.4s ease-in-out infinite alternate;
+  }
+  .cat-eyes {
+    transform-origin: 32px 21.5px;
+    animation: blink 4.6s infinite;
+  }
+  .cat-breath {
+    transform-origin: 32px 52px;
+    animation: breath 3s ease-in-out infinite alternate;
+  }
+  .cat-z path {
+    animation: doze 3s ease-in-out infinite;
+  }
+  .cat-z path + path {
+    animation-delay: 0.7s;
+  }
+  .cat[data-mood='happy'] {
+    animation: hop 0.5s 2 var(--ease-settle);
+  }
+  .cat[data-mood='oops'] .cat-head {
+    transform-origin: 32px 34px;
+    animation: tilt-head 1.6s var(--ease-settle);
+  }
+  .cat-heart {
+    transform-origin: 57px 12px;
+    animation: heart 1.5s var(--ease-settle) both;
+  }
+
+  /* Badges. */
+  .medal {
+    @apply relative grid place-items-center overflow-hidden rounded-full text-white;
+    background: radial-gradient(
+      circle at 32% 26%,
+      oklch(from var(--accent) calc(l + 0.1) c h),
+      var(--accent) 70%
+    );
+    box-shadow:
+      inset 0 0 0 3px rgb(255 255 255 / 0.35),
+      0 4px 10px -3px var(--accent);
+  }
+  .medal-locked {
+    @apply bg-none text-muted shadow-none;
+    border: 2px dashed var(--color-line);
+  }
+  .badge-news {
+    animation: badge-news 4.2s both;
+  }
+  .badge-news .medal {
+    animation: medal 0.9s 0.25s var(--ease-spring) both;
+  }
+  .badge-news .medal::after {
+    @apply absolute inset-0;
+    background: linear-gradient(
+      115deg,
+      transparent 35%,
+      rgb(255 255 255 / 0.75) 50%,
+      transparent 65%
+    );
+    animation: shine 1s 0.9s both;
+    content: '';
+  }
+
+  /* The garden and the calendar. */
+  .garden {
+    @apply grid gap-x-3 gap-y-2 px-4 pb-4 pt-6 sm:px-6;
+    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+    background: linear-gradient(
+      transparent,
+      color-mix(in oklab, #2b7a58 var(--garden, 18%), var(--color-paper)) 5rem
+    );
+  }
+  .flower {
+    --petal: oklch(from var(--accent) var(--bloom) h);
+  }
+  .flower-head {
+    animation: sway 4s ease-in-out infinite alternate;
+  }
+  .calendar {
+    @apply grid gap-[3px];
+  }
+  .day {
+    @apply block aspect-square rounded-[4px];
+    background: var(--day-0);
+  }
+  .day[data-shade='1'] {
+    background: var(--day-1);
+  }
+  .day[data-shade='2'] {
+    background: var(--day-2);
+  }
+  .day[data-shade='3'] {
+    background: var(--day-3);
+  }
+  .day[data-shade='4'] {
+    background: var(--day-4);
+  }
+  .day[data-picked] {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 1px;
   }
 
   /* The number key of a button, only where there is likely to be a keyboard. */
@@ -390,6 +674,76 @@
   .scenery {
     @apply pointer-events-none fixed inset-0 -z-10 h-full w-full;
   }
+  .scenery .boat,
+  .scenery .island,
+  [data-skin='ocean'] .scenery .land {
+    display: none;
+  }
+  [data-skin='ocean'] .scenery:not(.scenery-plain) :is(.boat, .island) {
+    display: block;
+  }
+  .boat path {
+    animation: bob 5s ease-in-out infinite alternate;
+  }
+  .scenery[data-time='dawn'] {
+    --sky-low: #ffdcc4;
+    --sun: #ffb27a;
+  }
+  .scenery:is([data-time='dusk'], [data-time='night']) {
+    --sky-low: #ffc9a8;
+    --sun: #ff9566;
+  }
+  [data-theme='dark'] .scenery {
+    --sky-low: #1d2a4d;
+  }
+  [data-theme='dark'] .scenery:is([data-time='dawn'], [data-time='dusk']) {
+    --sky-low: #4a2f55;
+  }
+
+  /* What falls from the sky. */
+  .weather {
+    @apply pointer-events-none fixed inset-0 -z-10 overflow-hidden;
+  }
+  .weather svg {
+    @apply absolute top-0;
+    width: var(--size);
+    fill: #f4a3bf;
+    animation: fall var(--time) var(--wait) linear infinite;
+  }
+  .weather path {
+    transform-origin: center;
+    animation: flutter 3.5s ease-in-out infinite alternate;
+  }
+  .weather[data-season='autumn'] svg {
+    fill: #e0913f;
+  }
+  .weather[data-season='autumn'] svg:nth-child(3n) {
+    fill: #cf6238;
+  }
+  .weather[data-season='winter'] svg {
+    width: calc(var(--size) * 0.55);
+    fill: #fff;
+    stroke: rgb(120 160 190 / 0.45);
+    stroke-width: 1.5;
+  }
+  .weather[data-season='winter'] path {
+    animation: none;
+  }
+  [data-theme='dark'] .weather svg {
+    opacity: 0.6;
+  }
+  /* Fireflies, or by day the light seeds of dandelions. */
+  .weather[data-season='summer'] svg {
+    top: var(--height);
+    width: calc(var(--size) * 0.5);
+    fill: #fff3b0;
+    animation: float var(--time) var(--wait) ease-in-out infinite alternate;
+  }
+  [data-theme='dark'] .weather[data-season='summer'] svg {
+    opacity: 1;
+    fill: #ffe27a;
+    filter: drop-shadow(0 0 5px #ffe27a);
+  }
   .scenery-plain {
     --hill-far: color-mix(in srgb, var(--accent) 14%, transparent);
     --hill-mid: color-mix(in srgb, var(--accent) 18%, transparent);
@@ -422,7 +776,7 @@
       position-anchor: --menu;
       inset: auto;
       top: calc(anchor(bottom) + 8px);
-      right: anchor(right);
+      right: min(anchor(right), 100vw - 248px);
       margin: 0;
     }
   }
@@ -548,6 +902,184 @@
   }
 }
 
+@keyframes combo {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-8deg);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.12) rotate(2deg);
+  }
+  32%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px);
+  }
+}
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateX(20px);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateX(var(--far)) scale(0.3);
+  }
+}
+@keyframes pop {
+  from {
+    transform: scale(1.5);
+  }
+}
+@keyframes tail {
+  from {
+    transform: rotate(-7deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes breath {
+  to {
+    transform: scaleY(1.05);
+  }
+}
+@keyframes doze {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(-4px, 6px);
+  }
+  50% {
+    opacity: 0.8;
+    transform: none;
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-12px) scale(0.96, 1.05);
+  }
+  85% {
+    transform: scale(1.06, 0.94);
+  }
+}
+@keyframes tilt-head {
+  30%,
+  70% {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes heart {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.3);
+  }
+  30%,
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+@keyframes badge-news {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  9%,
+  91% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes medal {
+  from {
+    transform: scale(0) rotate(-180deg);
+  }
+}
+@keyframes shine {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes sway {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 5deg;
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(-3px) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(4px) rotate(1.5deg);
+  }
+}
+@keyframes fall {
+  from {
+    transform: translate(0, -6vh);
+  }
+  25% {
+    transform: translate(var(--sway), 22vh);
+  }
+  50% {
+    transform: translate(0, 50vh);
+  }
+  75% {
+    transform: translate(var(--sway), 78vh);
+  }
+  to {
+    transform: translate(0, 106vh);
+  }
+}
+@keyframes flutter {
+  from {
+    transform: rotate(-50deg) scaleX(1);
+  }
+  to {
+    transform: rotate(70deg) scaleX(0.4);
+  }
+}
+@keyframes float {
+  from {
+    transform: translate(calc(var(--sway) * -1), 6vh);
+  }
+  50% {
+    transform: translate(var(--sway), -3vh);
+  }
+  to {
+    transform: translate(0, -12vh);
+  }
+}
+
 @keyframes ring {
   from {
     stroke-dashoffset: 100;
@@ -573,6 +1105,9 @@
   }
 }
 
+@utility animate-pop {
+  animation: pop 0.35s var(--ease-spring);
+}
 @utility animate-ring {
   animation: ring 0.9s 0.15s var(--ease-settle) backwards;
 }
@@ -605,6 +1140,15 @@
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .weather,
+  .combo .spark {
+    display: none;
+  }
+  /* These would otherwise end hidden at once. */
+  .combo,
+  .badge-news {
     animation: none !important;
   }
   *,

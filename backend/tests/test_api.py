@@ -112,3 +112,75 @@ def test_library_has_every_deck_with_its_cards(created_decks):
     assert [c["id"] for c in found[full["id"]]["cards"]] == [card["id"]]
     assert found[full["id"]]["due_count"] == 1
     assert found[empty["id"]]["cards"] == []
+
+
+PROGRESS = {
+    "log": {"2026-12-29": 12, "2026-12-30": 3},
+    "right": 11,
+    "best_combo": 6,
+    "plants": [
+        {
+            "deck_id": str(uuid.uuid4()),
+            "color": 2,
+            "picture": 0,
+            "times": 1,
+            "last": "2026-12-30",
+        }
+    ],
+    "badges": {"first": "2026-12-29"},
+    "tree_days": 2,
+    "tree_last": "2026-12-30",
+}
+
+
+@pytest.fixture
+def device():
+    device_id = str(uuid.uuid4())
+    yield device_id
+    with get_engine().begin() as conn:
+        query = text("delete from progress where device_id = :id")
+        conn.execute(query, {"id": device_id})
+
+
+def saved_progress(device):
+    rows = client.get("/api/progress").json()
+    return [row["data"] for row in rows if row["device_id"] == device]
+
+
+def test_progress_is_kept_for_each_device(device):
+    url = f"/api/progress/{device}"
+    assert client.put(url, json=PROGRESS).status_code == 204
+    assert saved_progress(device) == [PROGRESS]
+    assert client.put(url, json=PROGRESS | {"right": 20}).status_code == 204
+    assert saved_progress(device) == [PROGRESS | {"right": 20}]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"right": -1},
+        {"log": {"not a day": 1}},
+        {"badges": {"<script>": "2026-12-29"}},
+        {"plants": PROGRESS["plants"] * 501},
+        {"tree_last": "x"},
+    ],
+)
+def test_bad_progress_is_refused(device, bad):
+    url = f"/api/progress/{device}"
+    assert client.put(url, json=PROGRESS | bad).status_code == 422
+    assert saved_progress(device) == []
+
+
+def test_missing_table_does_not_break_the_rest(created_decks, device):
+    rename = "alter table {} rename to {}"
+    with get_engine().begin() as conn:
+        conn.execute(text(rename.format("progress", "progress_away")))
+    try:
+        assert client.get("/api/progress").status_code == 503
+        url = f"/api/progress/{device}"
+        assert client.put(url, json=PROGRESS).status_code == 503
+        assert new_deck(created_decks)["id"]
+        assert client.get("/api/library").status_code == 200
+    finally:
+        with get_engine().begin() as conn:
+            conn.execute(text(rename.format("progress_away", "progress")))

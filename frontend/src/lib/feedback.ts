@@ -63,6 +63,26 @@ export const feedback = {
     else if (rating === 'hard') play([[440, 0]], 0.18, 0.09, [12])
     else right()
   },
+  /** A run of right answers. It comes just after the sound of the answer, and gets higher. */
+  combo: (level: number) =>
+    play(
+      [784, 988, 1175, 1568].slice(0, level + 1).map((note, i) => [note, 0.28 + i * 0.07]),
+      0.28,
+      0.08,
+      [15, 30, 15],
+    ),
+  badge: () =>
+    play(
+      [
+        [659, 0.5],
+        [880, 0.6],
+        [1109, 0.7],
+        [1319, 0.8],
+      ],
+      0.6,
+      0.09,
+      [20, 40, 40],
+    ),
   done: () =>
     play(
       [

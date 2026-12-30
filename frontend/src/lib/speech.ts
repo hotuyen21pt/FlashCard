@@ -1,5 +1,6 @@
 // Web Speech API: reading aloud (speechSynthesis) and dictation (SpeechRecognition).
 
+import { useSyncExternalStore } from 'react'
 import { music } from './music'
 
 // Keep in step with Lang in backend/app/schemas.py.
@@ -30,6 +31,23 @@ function findVoice(lang: string) {
 
 let latest: SpeechSynthesisUtterance | null = null
 
+let speaking = false
+const listeners = new Set<() => void>()
+function setSpeaking(next: boolean) {
+  if (speaking === next) return
+  speaking = next
+  listeners.forEach((listener) => listener())
+}
+/** True while the device reads something aloud. */
+export const useSpeaking = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    () => speaking,
+  )
+
 /** Reads text aloud. Returns a message when the device has no suitable voice. */
 export function speak(text: string, lang: string, rate = 0.95): string | null {
   speechSynthesis.cancel()
@@ -44,10 +62,14 @@ export function speak(text: string, lang: string, rate = 0.95): string | null {
   // Cancelling an older reading ends it late; only the newest may restore the music.
   latest = utterance
   const restore = () => {
-    if (latest === utterance) music.duck(1)
+    if (latest !== utterance) return
+    music.duck(1)
+    setSpeaking(false)
   }
   utterance.onstart = () => {
-    if (latest === utterance) music.duck(0.2)
+    if (latest !== utterance) return
+    music.duck(0.2)
+    setSpeaking(true)
   }
   utterance.onend = restore
   utterance.onerror = restore
@@ -57,6 +79,7 @@ export function speak(text: string, lang: string, rate = 0.95): string | null {
 
 export function stopSpeaking() {
   if (canSpeak) speechSynthesis.cancel()
+  setSpeaking(false)
 }
 
 interface Recognition {
@@ -66,6 +89,8 @@ interface Recognition {
   onresult: ((event: { results: ArrayLike<{ transcript: string }>[] }) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
+  onspeechstart: (() => void) | null
+  onspeechend: (() => void) | null
   start(): void
   abort(): void
   stop(): void
@@ -92,6 +117,8 @@ export function dictate(
     onText(text: string, guesses: string[]): void
     onError(message: string): void
     onEnd(): void
+    /** Whether the browser hears someone talking right now. */
+    onVoice?(heard: boolean): void
   },
 ): Recognition {
   const recognition = new RecognitionClass!()
@@ -107,6 +134,8 @@ export function dictate(
       handlers.onError(DICTATION_ERRORS[event.error] ?? 'Không nhận được giọng nói.')
     }
   }
+  recognition.onspeechstart = () => handlers.onVoice?.(true)
+  recognition.onspeechend = () => handlers.onVoice?.(false)
   recognition.onend = () => {
     music.duck(1)
     handlers.onEnd()

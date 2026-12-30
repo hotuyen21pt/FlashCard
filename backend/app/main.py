@@ -8,11 +8,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from .config import get_settings
-from .db import Card, Deck, get_db
+from .db import Card, Deck, Progress, get_db
 from .scheduler import schedule
 from .schemas import (
     CardIn,
@@ -21,10 +22,14 @@ from .schemas import (
     DeckIn,
     DeckOut,
     NewCardIn,
+    ProgressIn,
+    ProgressOut,
     ReviewIn,
 )
 
 logger = logging.getLogger(__name__)
+
+MAX_DEVICES = 200
 
 app = FastAPI(title="Flashcard API", docs_url=None, redoc_url=None, openapi_url=None)
 router = APIRouter(prefix="/api")
@@ -44,6 +49,13 @@ async def unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     # ASVS 16.5.1: the details go to the server log only.
     logger.error("Unhandled error on %s", request.url.path, exc_info=exc)
     return JSONResponse({"detail": "Máy chủ gặp lỗi. Hãy thử lại."}, status_code=500)
+
+
+@app.exception_handler(ProgrammingError)
+async def old_database(request: Request, exc: ProgrammingError) -> JSONResponse:
+    # Most likely a file in supabase/migrations was not run yet.
+    logger.error("Database schema problem on %s", request.url.path, exc_info=exc)
+    return JSONResponse({"detail": "Máy chủ chưa sẵn sàng."}, status_code=503)
 
 
 def today() -> date:
@@ -216,6 +228,28 @@ def review_card(card_id: uuid.UUID, body: ReviewIn, db: Db) -> CardOut:
     card.due_on = today() + timedelta(days=card.interval_days)
     db.commit()
     return card_out(card)
+
+
+@router.get("/progress")
+def list_progress(db: Db) -> list[ProgressOut]:
+    rows = db.scalars(
+        select(Progress).order_by(Progress.updated_at.desc()).limit(MAX_DEVICES)
+    )
+    return [ProgressOut(device_id=row.device_id, data=row.data) for row in rows]
+
+
+@router.put("/progress/{device_id}", status_code=204)
+def save_progress(device_id: uuid.UUID, body: ProgressIn, db: Db) -> None:
+    data = body.model_dump(mode="json")
+    db.execute(
+        insert(Progress)
+        .values(device_id=device_id, data=data)
+        .on_conflict_do_update(
+            index_elements=[Progress.device_id],
+            set_={"data": data, "updated_at": func.now()},
+        )
+    )
+    db.commit()
 
 
 app.include_router(router)
