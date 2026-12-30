@@ -136,7 +136,7 @@ export function Study() {
   return (
     <div style={accentStyle(id)} className="stage overflow-x-clip">
       <Scenery plain />
-      <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 py-4">
+      <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center gap-1.5">
           <Link to={`/decks/${id}`} className="btn btn-stage px-2.5" aria-label="Về bộ thẻ">
             <Icon name="back" />

@@ -45,3 +45,10 @@ Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website 
 - `frontend/src/lib/speech.ts`: Web Speech API (đọc to và nhập bằng giọng nói)
 - `backend/app/main.py`: các API; `scheduler.py`: lịch ôn
 - `api/index.py`: điểm vào của API trên Vercel
+
+## Cài lên điện thoại (PWA)
+
+- Android (Chrome): mở menu ⋮, chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".
+- iPhone (Safari): bấm nút Chia sẻ, chọn "Thêm vào MH chính".
+
+Khi mất mạng, app vẫn mở được nhưng không tải và không lưu được thẻ. Cấu hình nằm trong `frontend/vite.config.ts`. Service worker chỉ có trong bản build, không có khi chạy `npm run dev`.
