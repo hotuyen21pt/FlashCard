@@ -52,9 +52,13 @@ Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website 
 - **Trắc nghiệm**: chọn 1 trong 4 đáp án, đáp án sai lấy từ các thẻ khác trong bộ.
 - **Nghe và gõ**: app đọc từ, bạn gõ lại, chỗ sai được tô màu.
 
-Trong hai cách sau, trả lời sai thì thẻ được hỏi lại ở cuối lượt. Trả lời đúng một thẻ chưa đến hạn không làm thay đổi lịch ôn.
+Trong Trắc nghiệm và Nghe và gõ, trả lời sai thì thẻ được hỏi lại ở cuối lượt. Trả lời đúng một thẻ chưa đến hạn không làm thay đổi lịch ôn.
 
 Các tùy chọn (đảo chiều, trộn thẻ, âm thanh và rung) và cây lớn dần theo số ngày học được lưu trong trình duyệt của từng thiết bị, không lưu vào database. iPhone không hỗ trợ rung trên web.
+
+## Chép chính tả
+
+Trang `/dictation`: dán một đoạn văn, app đọc từng câu bằng giọng đọc của thiết bị, bạn chép lại và app chấm. Dấu câu và chữ hoa không tính lỗi. Đoạn văn lưu trong trình duyệt, không gửi lên máy chủ của app. Một số giọng đọc trực tuyến của trình duyệt có thể gửi chữ cần đọc tới hãng làm trình duyệt.
 
 ## Nút Dịch
 

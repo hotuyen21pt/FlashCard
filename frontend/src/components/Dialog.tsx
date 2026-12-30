@@ -42,19 +42,19 @@ export function Dialog({ title, icon, wide, danger, onClose, children }: Props) 
       }}
       onClose={onClose}
     >
-      <div className="cover flex items-center gap-3 px-5 py-4 sm:px-6">
-        <span className="grid size-11 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
+      <div className="cover flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
+        <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
           <Icon name={icon} />
         </span>
-        <h2 className="pr-10 font-display text-2xl font-bold">{title}</h2>
+        <h2 className="title mr-10 text-xl sm:text-2xl">{title}</h2>
       </div>
-      <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
+      <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:p-6">
         {children(close)}
       </div>
       {/* Last in the DOM, so that opening the popup focuses the first field. */}
       <button
         type="button"
-        className="btn btn-stage absolute right-4 top-4 px-2.5"
+        className="btn btn-stage absolute right-3 top-2.5 px-2.5 sm:right-5 sm:top-3.5"
         aria-label="Đóng"
         onClick={close}
       >

@@ -77,7 +77,7 @@ export function TreeCaption() {
           : 'Học hôm nay để cây lớn thêm'
   return (
     <p className="rounded-2xl bg-paper px-5 py-3 text-center shadow-lg">
-      <strong className="block font-display text-lg">
+      <strong className="title block text-lg">
         {days === 0 ? 'Cây của bạn' : `Cây của bạn: ${days} ngày học`}
       </strong>
       <span className="text-sm text-muted">{hint}</span>

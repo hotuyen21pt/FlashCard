@@ -19,14 +19,16 @@ interface Props {
   submitLabel: string
   onSubmit(card: CardText): Promise<void>
   onCancel?(): void
+  onDelete?(): void
 }
 
 /** Clears itself after saving, so several cards can be typed in a row. */
-export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props) {
+export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete }: Props) {
   const [front, setFront] = useState(card?.front ?? '')
   const [back, setBack] = useState(card?.back ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [added, setAdded] = useState(0)
   const [translating, setTranslating] = useState(false)
   const [generated, setGenerated] = useState<{ side: SideName; text: string } | null>(null)
   const [languages, setLanguages] = useState(() => readLanguages(deck))
@@ -95,6 +97,7 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
         setFront('')
         setBack('')
         setGenerated(null)
+        setAdded((count) => count + 1)
         form.current?.querySelector('textarea')?.focus()
       }
     } catch (e) {
@@ -105,9 +108,11 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
   }
 
   return (
-    <form ref={form} onSubmit={submit} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <form ref={form} onSubmit={submit} className="@container">
+      {/* On a narrow form the translate bar sits between the two sides. */}
+      <div className="composer grid @lg:grid-cols-2">
         <Side
+          className="order-1"
           label="Mặt trước"
           lang={deck.front_lang}
           value={front}
@@ -115,75 +120,110 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
           onError={setError}
         />
         <Side
+          className="order-3 @lg:order-2 @lg:border-l @lg:border-line"
           label="Mặt sau"
           lang={deck.back_lang}
           value={back}
           onChange={setBack}
           onError={setError}
         />
-      </div>
-      <div
-        role="group"
-        aria-label="Dịch"
-        className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:grid-cols-[1fr_auto_1fr_auto]"
-      >
-        <LanguageSelect
-          label="Dịch từ"
-          value={languages[from]}
-          disabled={translating}
-          onChange={(lang) => chooseLanguage(from, lang)}
-        />
-        <button
-          type="button"
-          className="btn btn-plain min-h-12 px-2.5 text-ink"
-          aria-label="Đổi chiều dịch"
-          title="Đổi chiều dịch"
-          disabled={translating}
-          onClick={() => changeLanguages({ front: languages.back, back: languages.front })}
+        <div
+          role="group"
+          aria-label="Dịch"
+          className="order-2 grid grid-cols-[1fr_auto_1fr_auto] items-center gap-1 border-y border-line p-2 @lg:order-3 @lg:col-span-2 @lg:border-b-0"
         >
-          <Icon name="swap" />
-        </button>
-        <LanguageSelect
-          label="Sang"
-          value={languages[to]}
-          disabled={translating}
-          onChange={(lang) => chooseLanguage(to, lang)}
-        />
-        <button
-          type="button"
-          className="btn col-span-3 min-h-12 sm:col-span-1"
-          title="Điền mặt còn trống bằng bản dịch của MyMemory"
-          disabled={
-            frontEmpty === backEmpty ||
-            translating ||
-            !canTranslate(languages.front, languages.back)
-          }
-          onClick={fillOtherSide}
-        >
-          <Icon name="translate" />
-          {translating ? 'Đang dịch…' : 'Dịch'}
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-red">
-          {error}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        {onCancel && (
-          <button type="button" className="btn btn-plain" onClick={onCancel}>
-            Hủy
+          <LanguageSelect
+            compact
+            label="Dịch từ"
+            value={languages[from]}
+            disabled={translating}
+            onChange={(lang) => chooseLanguage(from, lang)}
+          />
+          <button
+            type="button"
+            className="btn btn-plain px-2 text-ink"
+            aria-label="Đổi chiều dịch"
+            title="Đổi chiều dịch"
+            disabled={translating}
+            onClick={() => changeLanguages({ front: languages.back, back: languages.front })}
+          >
+            <Icon name="swap" />
           </button>
-        )}
-        <button className="btn btn-primary" disabled={busy}>
-          {submitLabel}
-        </button>
+          <LanguageSelect
+            compact
+            label="Sang"
+            value={languages[to]}
+            disabled={translating}
+            onChange={(lang) => chooseLanguage(to, lang)}
+          />
+          <button
+            type="button"
+            className="btn ml-1 px-3"
+            title="Điền mặt còn trống bằng bản dịch của MyMemory"
+            aria-busy={translating}
+            disabled={
+              frontEmpty === backEmpty ||
+              translating ||
+              !canTranslate(languages.front, languages.back)
+            }
+            onClick={fillOtherSide}
+          >
+            <span className={translating ? 'animate-pulse' : ''}>
+              <Icon name="translate" />
+            </span>
+            Dịch
+          </button>
+        </div>
+        <div className="order-4 border-t border-line p-3 @lg:col-span-2">
+          {error && (
+            <p role="alert" className="mb-3 text-sm text-red">
+              {error}
+            </p>
+          )}
+          <div className="flex items-center gap-2">
+            {onDelete && (
+              <button
+                type="button"
+                className="btn btn-plain btn-danger px-3"
+                aria-label="Xóa thẻ này khỏi bộ"
+                title="Xóa thẻ"
+                onClick={onDelete}
+              >
+                <Icon name="trash" />
+              </button>
+            )}
+            <p role="status" className="hidden min-w-0 flex-1 text-sm text-muted @lg:block">
+              {added > 0
+                ? `Đã thêm ${added} thẻ`
+                : card
+                  ? 'Bấm Enter để lưu'
+                  : 'Enter: qua mặt kia, rồi lưu'}
+            </p>
+            {onCancel && (
+              <button type="button" className="btn btn-plain min-h-12" onClick={onCancel}>
+                {added > 0 ? 'Xong' : 'Hủy'}
+              </button>
+            )}
+            <button
+              className="btn btn-primary min-h-12 flex-1 @lg:flex-none @lg:px-8"
+              disabled={busy}
+            >
+              {submitLabel}
+            </button>
+          </div>
+          {added > 0 && (
+            <p role="status" className="mt-2 text-center text-sm text-muted @lg:hidden">
+              Đã thêm {added} thẻ
+            </p>
+          )}
+        </div>
       </div>
     </form>
   )
 }
 
 interface SideProps {
+  className: string
   label: string
   lang: string
   value: string
@@ -191,7 +231,7 @@ interface SideProps {
   onError(message: string): void
 }
 
-function Side({ label, lang, value, onChange, onError }: SideProps) {
+function Side({ className, label, lang, value, onChange, onError }: SideProps) {
   const recognition = useRef<ReturnType<typeof dictate> | null>(null)
   const id = useId()
   const [listening, setListening] = useState(false)
@@ -216,54 +256,30 @@ function Side({ label, lang, value, onChange, onError }: SideProps) {
     setListening(true)
   }
 
-  // Enter saves; Shift+Enter starts a new line. isComposing keeps Enter
-  // working inside Vietnamese, Japanese and Chinese input methods.
+  // Enter goes to the other side while that is empty, then saves. Shift+Enter
+  // starts a new line. isComposing keeps Enter working inside Vietnamese,
+  // Japanese and Chinese input methods.
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault()
-      event.currentTarget.form?.requestSubmit()
+      const form = event.currentTarget.form!
+      const empty = [...form.querySelectorAll('textarea')].find((side) => !side.value.trim())
+      if (empty && empty !== event.currentTarget) empty.focus()
+      else form.requestSubmit()
     }
   }
 
   return (
-    <div className="side">
-      <div className="flex min-h-12 items-center justify-between border-b-2 border-accent bg-accent-soft pl-4 pr-1">
-        <label htmlFor={id} className="text-sm font-semibold text-ink">
-          {label}
-        </label>
-        <span className="flex items-center gap-1 text-sm">
-          {listening && <span className="text-red">Đang nghe</span>}
-          {canSpeak && (
-            <button
-              type="button"
-              className="btn btn-plain min-h-10 rounded-full px-2.5"
-              aria-label={`Nghe thử: ${label}`}
-              title="Nghe thử"
-              disabled={!value.trim() || listening}
-              onClick={() => onError(speak(value, lang) ?? '')}
-            >
-              <Icon name="sound" />
-            </button>
-          )}
-          {canDictate && (
-            <button
-              type="button"
-              className={`btn btn-plain min-h-10 rounded-full px-2.5 ${listening ? 'animate-ripple bg-red-fill text-white' : 'text-ink'}`}
-              aria-pressed={listening}
-              aria-label={`${listening ? 'Dừng nghe' : 'Nhập bằng giọng nói'}: ${label}`}
-              title={listening ? 'Dừng nghe' : 'Nhập bằng giọng nói'}
-              onClick={toggleDictation}
-            >
-              <Icon name="mic" />
-            </button>
-          )}
-        </span>
-      </div>
+    <div className={`side ${className}`}>
+      <label htmlFor={id} className="block pl-4 pt-3 text-sm font-semibold text-ink">
+        {label}
+      </label>
       <textarea
         id={id}
-        rows={4}
+        rows={2}
         maxLength={2000}
         lang={lang}
+        enterKeyHint="next"
         value={value}
         onChange={(e) => {
           const text = e.target.value
@@ -271,6 +287,34 @@ function Side({ label, lang, value, onChange, onError }: SideProps) {
         }}
         onKeyDown={onKeyDown}
       />
+      {/* After the text in the DOM, so that Tab reaches the text first. */}
+      <span className="absolute right-1 top-0.5 flex items-center text-sm">
+        {listening && <span className="text-red">Đang nghe</span>}
+        {canSpeak && (
+          <button
+            type="button"
+            className="btn btn-plain rounded-full px-3"
+            aria-label={`Nghe thử: ${label}`}
+            title="Nghe thử"
+            disabled={!value.trim() || listening}
+            onClick={() => onError(speak(value, lang) ?? '')}
+          >
+            <Icon name="sound" />
+          </button>
+        )}
+        {canDictate && (
+          <button
+            type="button"
+            className={`btn btn-plain rounded-full px-3 ${listening ? 'animate-ripple bg-red-fill text-white' : 'text-ink'}`}
+            aria-pressed={listening}
+            aria-label={`${listening ? 'Dừng nghe' : 'Nhập bằng giọng nói'}: ${label}`}
+            title={listening ? 'Dừng nghe' : 'Nhập bằng giọng nói'}
+            onClick={toggleDictation}
+          >
+            <Icon name="mic" />
+          </button>
+        )}
+      </span>
     </div>
   )
 }

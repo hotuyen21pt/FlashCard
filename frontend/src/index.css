@@ -20,7 +20,6 @@
   --color-rule: #d3e1ea;
   --color-red: #b92c39;
   --color-red-fill: #c23340;
-  --color-hero: #ffe2a0;
   --color-on-fill: #111111;
   --ease-settle: cubic-bezier(0.2, 0.8, 0.25, 1);
   --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -42,6 +41,10 @@
   :root {
     color-scheme: light;
     --accent: #2f66b0;
+    /* Titles and covers blend from the accent to hues this many degrees further. */
+    --turn: 50;
+    --title: 0.38 0.15;
+    --shine: rgb(255 255 255 / 0.28);
     --soft-mix: 9%;
     --line-mix: 100%;
     /* Lightness and chroma; the hue is the deck's own. */
@@ -71,7 +74,8 @@
     --color-line: #43517a;
     --color-rule: #34415f;
     --color-red: #ff9aa0;
-    --color-hero: #26345a;
+    --title: 0.96 0.055;
+    --shine: rgb(255 255 255 / 0.06);
     --color-on-fill: #ffffff;
     --soft-mix: 22%;
     --line-mix: 48%;
@@ -122,7 +126,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-paper px-4 font-medium transition duration-150 not-disabled:hover:border-ink not-disabled:active:scale-95 disabled:opacity-50;
+    @apply inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg border border-line bg-paper px-4 font-medium transition duration-150 not-disabled:hover:border-ink not-disabled:active:scale-95 disabled:opacity-50;
   }
   .btn-primary {
     @apply border-accent bg-fill-deep font-semibold text-on-fill not-disabled:hover:border-accent-line not-disabled:hover:brightness-95;
@@ -144,13 +148,61 @@
     @apply isolate bg-radial-[ellipse_at_50%_20%] from-stage to-stage-edge text-on-fill;
   }
   .cover {
-    @apply bg-linear-150 from-fill to-fill-deep text-on-fill;
+    @apply text-on-fill;
+    background:
+      radial-gradient(circle at 100% 0, var(--shine) 0 5.5rem, transparent calc(5.5rem + 1px)),
+      radial-gradient(circle at 100% 0, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
+      linear-gradient(
+        125deg,
+        oklch(from var(--accent) var(--fill) h),
+        oklch(from var(--accent) var(--deep) h) 55%,
+        oklch(from var(--accent) var(--deep) calc(h + var(--turn)))
+      );
+  }
+  .hero {
+    @apply text-on-fill;
+    background:
+      radial-gradient(circle at 100% 100%, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
+      radial-gradient(circle at 100% 100%, var(--shine) 0 15rem, transparent calc(15rem + 1px)),
+      linear-gradient(120deg, #ffe5a6, #ffd0b5 55%, #f8c8e0);
+  }
+  [data-theme='dark'] .hero {
+    background:
+      radial-gradient(circle at 100% 100%, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
+      radial-gradient(circle at 100% 100%, var(--shine) 0 15rem, transparent calc(15rem + 1px)),
+      linear-gradient(120deg, #26345a, #3a3068 55%, #552d5c);
+  }
+  /* Text that blends through three hues. All have the same lightness, so it
+     reads equally well from end to end. */
+  .title {
+    @apply font-display font-bold;
+    /* Room for Vietnamese marks, which would be cut off at the edge. */
+    padding-block: 0.15em;
+    margin-block: -0.15em;
+    color: transparent;
+    background: linear-gradient(
+      95deg,
+      oklch(from var(--accent) var(--title) h),
+      oklch(from var(--accent) var(--title) calc(h + var(--turn))) 50%,
+      oklch(from var(--accent) var(--title) calc(h + 2 * var(--turn)))
+    );
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+  @media (forced-colors: active) {
+    .title {
+      color: CanvasText;
+      background: none;
+    }
   }
   .field {
-    @apply min-h-12 w-full rounded-lg border border-line bg-paper px-3 py-2 text-base transition-shadow;
+    @apply min-h-12 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink transition;
+  }
+  .field:hover:not(:disabled) {
+    @apply border-accent-line;
   }
   .field:focus,
-  .side:focus-within {
+  .composer:has(textarea:focus) {
     @apply border-accent-line outline-none;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
   }
@@ -178,14 +230,46 @@
     animation: fade-in 0.18s reverse forwards;
   }
 
-  /* One side of a card in the editor. */
+  /* One of a few choices, or an option that is on or off. */
+  .pill[aria-pressed='true'] {
+    @apply border-accent-line bg-accent-soft font-semibold text-ink;
+  }
+  .chip {
+    @apply relative;
+  }
+  .chip:has(:checked) {
+    @apply border-white bg-white font-semibold text-[#111111];
+  }
+  .chip:has(:focus-visible) {
+    outline: 3px solid #2f6fb3;
+    outline-offset: 2px;
+  }
+
+  /* The card editor: both sides, translating and saving in one panel. */
+  .composer {
+    @apply overflow-hidden rounded-2xl border border-line bg-paper text-ink shadow-[0_10px_28px_-14px_rgb(31_42_68/.4)] transition;
+  }
+  /* On phones the popup is the panel. */
+  @media (width < 40rem) {
+    .dialog .composer {
+      @apply -mx-4 -mt-4 rounded-none border-0 shadow-none;
+    }
+  }
   .side {
-    @apply overflow-hidden rounded-xl border border-line bg-paper transition-shadow;
+    @apply relative transition-colors;
+  }
+  .side:has(textarea:focus) {
+    background: color-mix(in oklab, var(--accent) 6%, transparent);
   }
   .side textarea {
-    @apply block w-full resize-y bg-transparent px-4 text-base outline-none;
+    @apply block w-full resize-none bg-transparent px-4 pt-1 text-lg outline-none;
     line-height: 32px;
-    background: repeating-linear-gradient(transparent 0 31px, var(--color-rule) 31px 32px) local;
+    /* Grows with the text. Browsers without this scroll instead. */
+    field-sizing: content;
+    min-height: 72px;
+    max-height: 232px;
+    background: repeating-linear-gradient(transparent 0 31px, var(--color-rule) 31px 32px) 0 4px
+      local;
   }
 
   /* The study card. */
@@ -232,6 +316,11 @@
     @apply pointer-events-none absolute left-1/2 top-[22%] rounded-xl border-4 bg-paper/90 px-5 py-1 text-4xl font-bold uppercase;
     transform: translateX(-50%) rotate(-12deg);
     animation: stamp 0.24s var(--ease-settle);
+  }
+
+  /* The number key of a button, only where there is likely to be a keyboard. */
+  .key {
+    @apply hidden rounded border border-line px-1.5 text-xs font-medium text-muted pointer-fine:inline;
   }
 
   /* Quiz and listening answers. Marks and shapes repeat what the colours say. */

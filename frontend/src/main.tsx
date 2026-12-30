@@ -5,6 +5,7 @@ import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { SaveProblem } from './components/SaveProblem'
 import { DeckPage } from './pages/DeckPage'
+import { Dictation } from './pages/Dictation'
 import { Home } from './pages/Home'
 import { Study } from './pages/Study'
 
@@ -26,6 +27,7 @@ const router = createBrowserRouter([
       { path: '/', element: <Home /> },
       { path: '/decks/:id', element: <DeckPage /> },
       { path: '/decks/:id/study', element: <Study /> },
+      { path: '/dictation', element: <Dictation /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

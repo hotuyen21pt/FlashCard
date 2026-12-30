@@ -31,7 +31,7 @@ function findVoice(lang: string) {
 let latest: SpeechSynthesisUtterance | null = null
 
 /** Reads text aloud. Returns a message when the device has no suitable voice. */
-export function speak(text: string, lang: string): string | null {
+export function speak(text: string, lang: string, rate = 0.95): string | null {
   speechSynthesis.cancel()
   const voice = findVoice(lang)
   if (!voice && speechSynthesis.getVoices().length > 0) {
@@ -40,7 +40,7 @@ export function speak(text: string, lang: string): string | null {
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.lang = lang
   if (voice) utterance.voice = voice
-  utterance.rate = 0.95
+  utterance.rate = rate
   // Cancelling an older reading ends it late; only the newest may restore the music.
   latest = utterance
   const restore = () => {

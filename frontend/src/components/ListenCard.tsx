@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import type { CardText, DeckFields } from '../lib/api'
-import { compare, normalize, type Part } from '../lib/diff'
+import { compare, normalize } from '../lib/diff'
 import { feedback } from '../lib/feedback'
 import { Icon } from './Icon'
+import { Marked } from './Marked'
 import { QuestionSheet } from './QuestionSheet'
 
 interface Props {
@@ -114,12 +115,4 @@ export function ListenCard({ card, deck, onRead, onDone }: Props) {
       </div>
     </form>
   )
-}
-
-function Marked({ parts, className }: { parts: Part[]; className: string }) {
-  return parts.map((part, i) => (
-    <span key={i} className={part.same ? 'diff-same' : className}>
-      {part.text}
-    </span>
-  ))
 }

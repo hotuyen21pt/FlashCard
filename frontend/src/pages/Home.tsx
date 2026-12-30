@@ -52,7 +52,7 @@ export function Home() {
       <Scenery />
       <header className="mb-5 flex items-center gap-3">
         <img src="/icon.svg" alt="" className="size-9 -rotate-6" />
-        <h1 className="font-display text-2xl font-bold">Flashcard</h1>
+        <h1 className="title text-2xl">Flashcard</h1>
         <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
         <div className="ml-auto flex sm:ml-0">
           <MusicPlayer />
@@ -69,10 +69,11 @@ export function Home() {
       {decks && (
         <>
           <section
-            className={`${rise} relative flex min-h-56 items-center overflow-hidden rounded-3xl bg-hero p-6 text-on-fill sm:p-10`}
+            style={accent('#6b4fb3')}
+            className={`${rise} relative flex min-h-56 items-center overflow-hidden hero rounded-3xl p-6 sm:p-10`}
           >
             <div className="relative z-10 max-w-md">
-              <p className="font-display text-4xl font-bold leading-tight sm:text-5xl">
+              <p className="title w-fit text-4xl leading-tight sm:text-5xl">
                 {decks.length === 0
                   ? 'Chưa có bộ thẻ nào'
                   : due > 0
@@ -97,11 +98,15 @@ export function Home() {
                   <Icon name="plus" />
                   Tạo bộ thẻ
                 </button>
+                <Link to="/dictation" viewTransition className="btn btn-stage">
+                  <Icon name="headphones" />
+                  Chép chính tả
+                </Link>
               </div>
             </div>
             <HeroCards />
           </section>
-          <ul className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
             {decks.map((deck, i) => (
               <li
                 key={deck.id}
@@ -113,7 +118,7 @@ export function Home() {
                 <article className="deck h-full">
                   <div
                     style={morphStyle(deck.id)}
-                    className="cover morph flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
+                    className="cover morph flex h-full min-h-40 flex-col sm:min-h-48 overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
                   >
                     <span
                       aria-hidden="true"
@@ -122,7 +127,7 @@ export function Home() {
                       {deckName(deck).charAt(0).toUpperCase()}
                     </span>
                     <p className="text-sm">{formatDate(deck.study_date)}</p>
-                    <h2 className="mt-1 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
+                    <h2 className="title w-fit text-2xl leading-snug [overflow-wrap:anywhere]">
                       {/* The link covers the whole box. */}
                       <Link
                         to={`/decks/${deck.id}`}

@@ -123,10 +123,12 @@ export function Study() {
         event.preventDefault()
         flip()
       }
+      const rating = RATINGS[Number(event.key) - 1]
+      if (flipped && rating && !event.ctrlKey && !event.altKey && !event.metaKey) rate(rating.value)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [card, dialog, index, leave, mode])
+  }, [card, dialog, flipped, index, leave, mode])
 
   /** The next card does not wait for the server; the store saves in the background. */
   function record(rating: Rating) {
@@ -190,7 +192,7 @@ export function Study() {
   return (
     <div style={accentStyle(id)} className="stage overflow-x-clip">
       <Scenery plain />
-      <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <main className="mx-auto flex h-dvh max-w-xl flex-col lg:max-w-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center gap-1.5">
           <Link
             to={`/decks/${id}`}
@@ -200,8 +202,8 @@ export function Study() {
           >
             <Icon name="back" />
           </Link>
-          <h1 className="mx-1 min-w-0 flex-1 truncate font-display text-lg font-bold">
-            {deckName(deck)}
+          <h1 className="mx-1 min-w-0 flex-1 text-lg">
+            <span className="title block w-fit max-w-full truncate">{deckName(deck)}</span>
           </h1>
           <button
             className="btn btn-stage px-2.5"
@@ -319,18 +321,26 @@ export function Study() {
                       {RATINGS.map(({ value, label, color }, i) => (
                         <button
                           key={value}
-                          className="btn animate-rise border-b-4 border-paper border-b-accent-line px-2 font-bold text-ink"
+                          className="btn animate-rise min-h-14 border-b-4 border-paper border-b-accent-line px-2 font-bold text-ink"
                           style={{ ...accent(color), animationDelay: `${i * 45}ms` }}
                           disabled={busy}
                           onClick={() => rate(value)}
                         >
                           {label}
+                          <span aria-hidden="true" className="key">
+                            {i + 1}
+                          </span>
                         </button>
                       ))}
                     </div>
                   ) : (
                     <p className="pt-2 text-center text-sm">
-                      Chạm để lật, lướt sang trái để qua thẻ mới
+                      <span className="pointer-fine:hidden">
+                        Chạm để lật, lướt sang trái để qua thẻ mới
+                      </span>
+                      <span className="hidden pointer-fine:inline">
+                        Phím cách để lật, phím ← → để đổi thẻ, phím 1–4 để chấm
+                      </span>
                     </p>
                   )}
                 </div>
@@ -371,7 +381,7 @@ export function Study() {
           <>
             {queue.length > 0 && <Confetti />}
             <div className="animate-rise m-auto text-center">
-              <p className="mb-6 font-display text-5xl font-bold">
+              <p className="title mx-auto mb-6 w-fit text-5xl">
                 {queue.length > 0 ? 'Đã xem hết thẻ' : 'Không có thẻ nào để học'}
               </p>
               {Object.keys(tally).length > 0 && (
