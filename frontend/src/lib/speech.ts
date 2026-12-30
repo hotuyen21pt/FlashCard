@@ -1,10 +1,12 @@
 // Web Speech API: reading aloud (speechSynthesis) and dictation (SpeechRecognition).
 
+import { music } from './music'
+
 // Keep in step with Lang in backend/app/schemas.py.
 export const LANGUAGES: Record<string, string> = {
   'vi-VN': 'Tiếng Việt',
-  'en-US': 'Tiếng Anh (Mỹ)',
-  'en-GB': 'Tiếng Anh (Anh)',
+  'en-US': 'Anh (Mỹ)',
+  'en-GB': 'Anh (Anh)',
   'ja-JP': 'Tiếng Nhật',
   'ko-KR': 'Tiếng Hàn',
   'zh-CN': 'Tiếng Trung',
@@ -26,6 +28,8 @@ function findVoice(lang: string) {
   )
 }
 
+let latest: SpeechSynthesisUtterance | null = null
+
 /** Reads text aloud. Returns a message when the device has no suitable voice. */
 export function speak(text: string, lang: string): string | null {
   speechSynthesis.cancel()
@@ -37,6 +41,16 @@ export function speak(text: string, lang: string): string | null {
   utterance.lang = lang
   if (voice) utterance.voice = voice
   utterance.rate = 0.95
+  // Cancelling an older reading ends it late; only the newest may restore the music.
+  latest = utterance
+  const restore = () => {
+    if (latest === utterance) music.duck(1)
+  }
+  utterance.onstart = () => {
+    if (latest === utterance) music.duck(0.2)
+  }
+  utterance.onend = restore
+  utterance.onerror = restore
   speechSynthesis.speak(utterance)
   return null
 }
@@ -84,7 +98,11 @@ export function dictate(
       handlers.onError(DICTATION_ERRORS[event.error] ?? 'Không nhận được giọng nói.')
     }
   }
-  recognition.onend = handlers.onEnd
+  recognition.onend = () => {
+    music.duck(1)
+    handlers.onEnd()
+  }
   recognition.start()
+  music.duck(0) // Keep the music out of the microphone.
   return recognition
 }

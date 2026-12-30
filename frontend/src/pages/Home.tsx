@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
+import { MusicPlayer } from '../components/MusicPlayer'
+import { Scenery } from '../components/Scenery'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
+import { accent, accentStyle } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
 
 export function Home() {
@@ -16,50 +20,98 @@ export function Home() {
     api.decks().then(setDecks, (e) => setError(errorText(e)))
   }, [])
 
+  const nextDeck = decks?.find((deck) => deck.due_count > 0)
   const due = decks?.reduce((sum, deck) => sum + deck.due_count, 0) ?? 0
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6">
-      <header className="mb-8 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Flashcard</h1>
-        <p className="text-sm text-muted">Không gian học chung</p>
+    <main className="mx-auto max-w-4xl px-4 py-5">
+      <Scenery />
+      <header className="mb-5 flex items-center gap-3">
+        <img src="/icon.svg" alt="" className="size-9 -rotate-6" />
+        <h1 className="font-display text-2xl font-bold">Flashcard</h1>
+        <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
+        <div className="ml-auto flex sm:ml-0">
+          <MusicPlayer />
+          <ThemeToggle />
+        </div>
       </header>
 
-      {error && <p role="alert" className="text-red">{error}</p>}
+      {error && (
+        <p role="alert" className="text-red">
+          {error}
+        </p>
+      )}
       {!decks && !error && <p className="text-muted">Đang tải…</p>}
       {decks && (
         <>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-2xl font-semibold">
-              {decks.length === 0
-                ? 'Chưa có bộ thẻ nào'
-                : due > 0
-                  ? `Hôm nay có ${due} thẻ cần ôn`
-                  : 'Hôm nay đã ôn xong'}
-            </p>
-            <button className="btn btn-primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" />
-              Tạo bộ thẻ
-            </button>
-          </div>
-          {decks.length === 0 && (
-            <p className="text-muted">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
-          )}
-          <ul className="space-y-3">
-            {decks.map((deck) => (
-              <li key={deck.id} className="sheet flex items-center gap-2 pr-3">
-                <Link to={`/decks/${deck.id}`} className="min-w-0 flex-1 rounded-xl p-4">
-                  <span className="block truncate text-lg font-semibold">{deckName(deck)}</span>
-                  <span className="text-sm text-muted">
-                    {deck.title && `${formatDate(deck.study_date)}, `}
-                    {deck.card_count} thẻ
-                  </span>
-                </Link>
-                {deck.due_count > 0 && (
-                  <Link to={`/decks/${deck.id}/study?due=1`} className="btn">
-                    Ôn {deck.due_count} thẻ
+          <section className="animate-rise relative flex min-h-56 items-center overflow-hidden rounded-3xl bg-hero p-6 text-on-fill sm:p-10">
+            <div className="relative z-10 max-w-md">
+              <p className="font-display text-4xl font-bold leading-tight sm:text-5xl">
+                {decks.length === 0
+                  ? 'Chưa có bộ thẻ nào'
+                  : due > 0
+                    ? `Hôm nay có ${due} thẻ cần ôn`
+                    : 'Hôm nay đã ôn xong'}
+              </p>
+              {decks.length === 0 && (
+                <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
+              )}
+              <div className="mt-6 flex flex-wrap gap-3">
+                {nextDeck && (
+                  <Link
+                    to={`/decks/${nextDeck.id}/study?due=1`}
+                    className="btn border-white bg-white text-[#111111] hover:bg-white/90"
+                  >
+                    <Icon name="play" />
+                    Bắt đầu ôn
                   </Link>
                 )}
+                <button className="btn btn-stage" onClick={() => setCreating(true)}>
+                  <Icon name="plus" />
+                  Tạo bộ thẻ
+                </button>
+              </div>
+            </div>
+            <HeroCards />
+          </section>
+          <ul className="mt-14 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {decks.map((deck, i) => (
+              <li
+                key={deck.id}
+                className="animate-rise"
+                style={{ ...accentStyle(deck.id), animationDelay: `${Math.min(i, 8) * 50}ms` }}
+              >
+                <article className="deck h-full">
+                  <div className="cover flex h-full min-h-48 flex-col overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-10 right-1 font-display text-[10rem] font-bold leading-none text-on-fill/10"
+                    >
+                      {deckName(deck).charAt(0).toUpperCase()}
+                    </span>
+                    <p className="text-sm">{formatDate(deck.study_date)}</p>
+                    <h2 className="mt-1 font-display text-2xl font-bold leading-snug [overflow-wrap:anywhere]">
+                      {/* The link covers the whole box. */}
+                      <Link
+                        to={`/decks/${deck.id}`}
+                        className="line-clamp-3 after:absolute after:inset-0 after:rounded-2xl"
+                      >
+                        {deckName(deck)}
+                      </Link>
+                    </h2>
+                    <div className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-4">
+                      <span>{deck.card_count} thẻ</span>
+                      {deck.due_count > 0 && (
+                        <Link
+                          to={`/decks/${deck.id}/study?due=1`}
+                          className="btn btn-white relative rounded-full"
+                        >
+                          Ôn {deck.due_count} thẻ
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                </article>
               </li>
             ))}
           </ul>
@@ -67,17 +119,43 @@ export function Home() {
       )}
 
       {creating && (
-        <Dialog title="Tạo bộ thẻ" onClose={() => setCreating(false)}>
-          <DeckForm
-            submitLabel="Tạo bộ thẻ"
-            onCancel={() => setCreating(false)}
-            onSubmit={async (fields) => {
-              const deck = await api.createDeck(fields)
-              navigate(`/decks/${deck.id}`)
-            }}
-          />
+        <Dialog title="Tạo bộ thẻ" icon="cards" onClose={() => setCreating(false)}>
+          {(close) => (
+            <DeckForm
+              submitLabel="Tạo bộ thẻ"
+              onCancel={close}
+              onSubmit={async (fields) => {
+                const deck = await api.createDeck(fields)
+                navigate(`/decks/${deck.id}`)
+              }}
+            />
+          )}
         </Dialog>
       )}
     </main>
+  )
+}
+
+const HERO_CARDS: [letter: string, color: string, place: string][] = [
+  ['あ', '#17758a', 'right-52 top-12 -rotate-12'],
+  ['Ă', '#c8434d', 'right-28 top-7 rotate-2'],
+  ['Aa', '#2f66b0', 'right-6 top-14 rotate-12'],
+]
+
+function HeroCards() {
+  return (
+    <div aria-hidden="true" className="hidden md:block">
+      {HERO_CARDS.map(([letter, color, place], i) => (
+        <div key={letter} className={`absolute ${place}`}>
+          <div
+            className="animate-rise flex h-44 w-32 flex-col overflow-hidden rounded-xl bg-white shadow-xl"
+            style={{ ...accent(color), animationDelay: `${150 + i * 90}ms` }}
+          >
+            <span className="h-7 border-b-2 border-accent" />
+            <span className="m-auto font-display text-5xl font-bold text-accent">{letter}</span>
+          </div>
+        </div>
+      ))}
+    </div>
   )
 }

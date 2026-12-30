@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from 'react'
 import { errorText, type DeckFields } from '../lib/api'
-import { localToday } from '../lib/format'
+import { deckName, localToday } from '../lib/format'
 import { LANGUAGES } from '../lib/speech'
+import { Icon } from './Icon'
+
+const QUICK_DATES: [string, number][] = [
+  ['Hôm nay', 0],
+  ['Ngày mai', 1],
+]
 
 interface Props {
   deck?: DeckFields
@@ -36,33 +42,67 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <label className="block">
-        <span className="label">Ngày</span>
-        <input
-          type="date"
-          required
-          className="field"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-        />
-      </label>
+    <form onSubmit={submit} className="space-y-5">
+      <div>
+        <label className="block">
+          <span className="label">Ngày</span>
+          <input
+            type="date"
+            required
+            className="field"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <div className="mt-2 flex gap-2">
+          {QUICK_DATES.map(([name, days]) => {
+            const value = localToday(days)
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={date === value}
+                className="btn min-h-10 rounded-full text-sm aria-pressed:border-accent-line aria-pressed:bg-accent-soft aria-pressed:text-ink"
+                onClick={() => setDate(value)}
+              >
+                {name}
+              </button>
+            )
+          })}
+        </div>
+      </div>
       <label className="block">
         <span className="label">Tiêu đề (không bắt buộc)</span>
         <input
           className="field"
           maxLength={120}
+          placeholder={date && deckName({ title: null, study_date: date })}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
       </label>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2">
         <LanguageSelect label="Mặt trước đọc bằng" value={frontLang} onChange={setFrontLang} />
+        <button
+          type="button"
+          className="btn btn-plain min-h-12 px-2.5 text-ink"
+          aria-label="Đổi chỗ hai ngôn ngữ"
+          onClick={() => {
+            setFrontLang(backLang)
+            setBackLang(frontLang)
+          }}
+        >
+          <Icon name="swap" />
+        </button>
         <LanguageSelect label="Mặt sau đọc bằng" value={backLang} onChange={setBackLang} />
       </div>
-      {error && <p role="alert" className="text-sm text-red">{error}</p>}
-      <div className="flex justify-end gap-2">
-        <button type="button" className="btn btn-plain" onClick={onCancel}>
+      {error && (
+        <p role="alert" className="text-sm text-red">
+          {error}
+        </p>
+      )}
+      <div className="grid grid-cols-[1fr_2fr] gap-3 pt-1">
+        <button type="button" className="btn" onClick={onCancel}>
           Hủy
         </button>
         <button className="btn btn-primary" disabled={busy}>

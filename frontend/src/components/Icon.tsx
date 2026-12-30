@@ -2,13 +2,23 @@ const PATHS = {
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   plus: 'M12 5v14M5 12h14',
+  sun: 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4',
+  moon: 'M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z',
+  play: 'M8 5l11 7-11 7V5z',
+  musicOff:
+    'M9 18V6l10-2v12M9 18a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM19 16a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0zM3 3l18 18',
+  close: 'M6 6l12 12M18 6L6 18',
+  swap: 'M4 8h15l-4-4M20 16H5l4 4',
+  cards: 'M4 8h12v12H4zM8 8V4h12v12h-4',
   edit: 'M4 20h4L19 9l-4-4L4 16v4z',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   sound: 'M4 10v4h4l5 4V6l-5 4H4zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11',
   mic: 'M12 4a3 3 0 00-3 3v4a3 3 0 006 0V7a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v3',
 }
 
-export function Icon({ name }: { name: keyof typeof PATHS }) {
+export type IconName = keyof typeof PATHS
+
+export function Icon({ name }: { name: IconName }) {
   return (
     <svg
       viewBox="0 0 24 24"
