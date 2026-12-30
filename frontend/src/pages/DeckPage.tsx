@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { CardForm } from '../components/CardForm'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DeckForm } from '../components/DeckForm'
+import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
@@ -79,8 +80,9 @@ export function DeckPage() {
           <div className="space-y-5 lg:sticky lg:top-5">
             <section
               style={morphStyle(id)}
-              className="cover morph rounded-3xl p-5 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-6"
+              className="cover morph relative rounded-3xl p-5 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-6"
             >
+              <CoverArt deckId={id} />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}

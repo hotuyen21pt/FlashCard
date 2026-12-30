@@ -45,6 +45,7 @@
     --turn: 50;
     --title: 0.38 0.15;
     --shine: rgb(255 255 255 / 0.28);
+    --art-mix: white 65%;
     --soft-mix: 9%;
     --line-mix: 100%;
     /* Lightness and chroma; the hue is the deck's own. */
@@ -76,6 +77,7 @@
     --color-red: #ff9aa0;
     --title: 0.96 0.055;
     --shine: rgb(255 255 255 / 0.06);
+    --art-mix: white 14%;
     --color-on-fill: #ffffff;
     --soft-mix: 22%;
     --line-mix: 48%;
@@ -158,6 +160,21 @@
         oklch(from var(--accent) var(--deep) h) 55%,
         oklch(from var(--accent) var(--deep) calc(h + var(--turn)))
       );
+  }
+  /* A deck has a picture instead of the plain circles. */
+  .cover:has(> .cover-art) {
+    @apply isolate overflow-hidden;
+    --art-1: oklch(from var(--accent) var(--deep) calc(h + 1.6 * var(--turn)));
+    --art-2: oklch(from var(--accent) var(--deep) calc(h - 35));
+    --art-light: color-mix(in oklab, var(--art-1), var(--art-mix));
+    background: linear-gradient(
+      125deg,
+      oklch(from var(--accent) var(--fill) h),
+      oklch(from var(--accent) var(--fill) calc(h + var(--turn)))
+    );
+  }
+  .cover-art {
+    @apply pointer-events-none absolute inset-0 -z-10 h-full w-full;
   }
   .hero {
     @apply text-on-fill;

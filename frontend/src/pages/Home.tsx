@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
+import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { TreeCaption } from '../components/GrowingTree'
@@ -120,12 +121,7 @@ export function Home() {
                     style={morphStyle(deck.id)}
                     className="cover morph flex h-full min-h-40 flex-col sm:min-h-48 overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
                   >
-                    <span
-                      aria-hidden="true"
-                      className="absolute -bottom-10 right-1 font-display text-[10rem] font-bold leading-none text-on-fill/10"
-                    >
-                      {deckName(deck).charAt(0).toUpperCase()}
-                    </span>
+                    <CoverArt deckId={deck.id} />
                     <p className="text-sm">{formatDate(deck.study_date)}</p>
                     <h2 className="title w-fit text-2xl leading-snug [overflow-wrap:anywhere]">
                       {/* The link covers the whole box. */}
