@@ -5,21 +5,32 @@ import { Confetti } from '../components/Confetti'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Dialog } from '../components/Dialog'
 import { exitTime, FlipCard, type Exit } from '../components/FlipCard'
+import { ListenCard } from '../components/ListenCard'
 import { MusicPlayer } from '../components/MusicPlayer'
+import { QuizCard } from '../components/QuizCard'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Card, type DeckDetail, type Rating } from '../lib/api'
 import { accent, accentStyle } from '../lib/accent'
+import { feedback } from '../lib/feedback'
+import { waterTree } from '../lib/garden'
+import { readPref } from '../lib/prefs'
+import { shuffle } from '../lib/shuffle'
 import { deckName } from '../lib/format'
 import { RATINGS } from '../lib/ratings'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
 
 const AUTO_READ_KEY = 'flashcard.autoRead'
 
+const inOrder = (cards: Card[]) => (readPref('shuffle', false) ? shuffle(cards) : cards)
+
 export function Study() {
   const id = useParams().id!
-  const dueOnly = useSearchParams()[0].has('due')
+  const [params] = useSearchParams()
+  const dueOnly = params.has('due')
+  const mode = params.get('mode') ?? 'flip'
+  const [reverse] = useState(() => readPref('reverse', false))
   const [deck, setDeck] = useState<DeckDetail | null>(null)
   const [queue, setQueue] = useState<Card[]>([])
   const [index, setIndex] = useState(0)
@@ -37,7 +48,7 @@ export function Study() {
     api.deck(id).then(
       (loaded) => {
         setDeck(loaded)
-        setQueue(dueOnly ? loaded.cards.filter((card) => card.is_due) : loaded.cards)
+        setQueue(inOrder(dueOnly ? loaded.cards.filter((card) => card.is_due) : loaded.cards))
       },
       (e) => setMessage(errorText(e)),
     )
@@ -45,6 +56,25 @@ export function Study() {
   }, [id, dueOnly])
 
   const card = queue[index] as Card | undefined
+  // What the user sees. With "reverse" on, the two sides trade places.
+  const view = card && (reverse ? { ...card, front: card.back, back: card.front } : card)
+  const viewDeck =
+    deck && reverse ? { ...deck, front_lang: deck.back_lang, back_lang: deck.front_lang } : deck
+  const text = flipped ? view?.back : view?.front
+  const lang = flipped ? viewDeck?.back_lang : viewDeck?.front_lang
+
+  const finished = deck !== null && !card && queue.length > 0
+  useEffect(() => {
+    if (!finished) return
+    waterTree()
+    feedback.done()
+  }, [finished])
+
+  function flip() {
+    if (leaving.current) return
+    feedback.flip()
+    setFlipped((old) => !old)
+  }
 
   const goTo = useCallback((next: number) => {
     stopSpeaking()
@@ -69,55 +99,83 @@ export function Study() {
   )
 
   const read = useCallback(() => {
-    if (!deck || !card) return
-    const [text, lang] = flipped ? [card.back, deck.back_lang] : [card.front, deck.front_lang]
-    setMessage(speak(text, lang) ?? '')
-  }, [deck, card, flipped])
+    if (text && lang) setMessage(speak(text, lang) ?? '')
+  }, [text, lang])
 
+  const autoReads = mode === 'listen' || autoRead
   useEffect(() => {
-    if (canSpeak && autoRead && !dialog) read()
-  }, [autoRead, dialog, read])
+    if (canSpeak && autoReads && !dialog) read()
+    // index: two cards in a row can have the same text.
+  }, [autoReads, dialog, read, index])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (dialog || !card || saving) return
+      if (dialog || !card || saving || mode !== 'flip') return
       if (event.key === 'ArrowRight') leave('next')
       if (event.key === 'ArrowLeft' && index > 0) leave('previous')
       if (event.key === ' ' && event.target === document.body) {
         event.preventDefault()
-        if (!leaving.current) setFlipped((old) => !old)
+        flip()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [card, dialog, index, leave, saving])
+  }, [card, dialog, index, leave, mode, saving])
 
-  async function rate(rating: Rating) {
-    if (!card || saving || leaving.current) return
+  /** Saves a rating. Returns false, with a message on screen, if that failed. */
+  async function record(rating: Rating) {
+    if (!card || saving || leaving.current) return false
     setSaving(true)
     try {
-      await api.review(card.id, rating)
-      // A forgotten card comes back at the end of this session.
-      if (rating === 'again') setQueue((old) => [...old, card])
-      setTally((old) => ({ ...old, [rating]: (old[rating] ?? 0) + 1 }))
-      leave(rating)
+      const saved = await api.review(card.id, rating)
+      setQueue((old) => {
+        const next = old.map((c) => (c.id === saved.id ? saved : c))
+        // A forgotten card comes back at the end of this session.
+        return rating === 'again' ? [...next, saved] : next
+      })
+      count(rating)
+      return true
     } catch (e) {
       setMessage(errorText(e))
+      return false
     } finally {
       setSaving(false)
     }
   }
 
+  function count(rating: Rating) {
+    waterTree()
+    setTally((old) => ({ ...old, [rating]: (old[rating] ?? 0) + 1 }))
+  }
+
+  async function rate(rating: Rating) {
+    if (!(await record(rating))) return
+    feedback.rate(rating)
+    leave(rating)
+  }
+
+  /** After a quiz or listening answer. */
+  async function finish(correct: boolean) {
+    // Extra practice must not push a card that is not due further away.
+    if (correct && !card?.is_due) count('good')
+    else if (!(await record(correct ? 'good' : 'again'))) return
+    goTo(index + 1)
+  }
+
+  const setDeckCards = (update: (cards: Card[]) => Card[]) =>
+    setDeck((old) => old && { ...old, cards: update(old.cards) })
+
   async function remove() {
     if (!card) return
     await api.deleteCard(card.id)
+    setDeckCards((cards) => cards.filter((c) => c.id !== card.id))
     const seen = queue.slice(0, index).filter((c) => c.id !== card.id).length
     setQueue(queue.filter((c) => c.id !== card.id))
     setCameBack(false)
     goTo(seen)
   }
 
-  if (!deck) {
+  if (!deck || !viewDeck) {
     return (
       <main className="mx-auto max-w-xl px-4 py-6">
         {message ? (
@@ -174,7 +232,7 @@ export function Study() {
           )}
         </header>
 
-        {card ? (
+        {card && view ? (
           <>
             <div aria-hidden="true" className="mt-3 h-2 overflow-hidden rounded-full bg-on-fill/20">
               <div
@@ -190,7 +248,7 @@ export function Study() {
                 <MusicPlayer className="btn-stage" />
                 <ThemeToggle className="btn-stage" />
               </div>
-              {canSpeak && (
+              {canSpeak && mode !== 'listen' && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
@@ -207,72 +265,108 @@ export function Study() {
               )}
             </div>
 
-            <div className="mb-6 max-h-[30rem] min-h-0 flex-1">
-              <FlipCard
-                key={`${index}-${card.id}`}
-                card={card}
-                deck={deck}
-                flipped={flipped}
-                exit={exit}
-                remaining={queue.length - index - 1}
-                cameBack={cameBack}
-                canGoBack={index > 0}
-                onFlip={() => setFlipped((old) => !old)}
-                onNext={() => leave('next')}
-                onPrevious={() => leave('previous')}
-              />
-            </div>
-
-            <div className="mt-4 flex items-center justify-between gap-2">
-              <button
-                className="btn btn-stage"
-                disabled={index === 0}
-                aria-label="Thẻ trước"
-                onClick={() => leave('previous')}
-              >
-                <Icon name="back" />
-              </button>
-              {canSpeak && (
-                <button className="btn btn-stage" onClick={read}>
-                  <Icon name="sound" />
-                  Nghe
-                </button>
-              )}
-              <button
-                className="btn btn-stage"
-                aria-label="Thẻ tiếp theo"
-                onClick={() => leave('next')}
-              >
-                <Icon name="next" />
-              </button>
-            </div>
-
-            {/* The height is fixed so that the card does not jump on a flip. */}
-            <div className="mt-3 min-h-14">
-              {flipped ? (
-                <div
-                  className="grid grid-cols-4 gap-2"
-                  role="group"
-                  aria-label="Bạn nhớ thẻ này thế nào?"
-                >
-                  {RATINGS.map(({ value, label, color }, i) => (
-                    <button
-                      key={value}
-                      className="btn animate-rise border-b-4 border-paper border-b-accent-line px-2 font-bold text-ink"
-                      style={{ ...accent(color), animationDelay: `${i * 45}ms` }}
-                      disabled={busy}
-                      onClick={() => rate(value)}
-                    >
-                      {label}
-                    </button>
-                  ))}
+            {mode === 'flip' ? (
+              <>
+                <div className="mb-6 max-h-[30rem] min-h-0 flex-1">
+                  <FlipCard
+                    key={`${index}-${card.id}`}
+                    card={view}
+                    deck={viewDeck}
+                    flipped={flipped}
+                    exit={exit}
+                    remaining={queue.length - index - 1}
+                    cameBack={cameBack}
+                    canGoBack={index > 0}
+                    onFlip={flip}
+                    onNext={() => leave('next')}
+                    onPrevious={() => leave('previous')}
+                  />
                 </div>
-              ) : (
-                <p className="pt-2 text-center text-sm">
-                  Chạm để lật, lướt sang trái để qua thẻ mới
-                </p>
-              )}
-            </div>
+
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <button
+                    className="btn btn-stage"
+                    disabled={index === 0}
+                    aria-label="Thẻ trước"
+                    onClick={() => leave('previous')}
+                  >
+                    <Icon name="back" />
+                  </button>
+                  {canSpeak && (
+                    <button className="btn btn-stage" onClick={read}>
+                      <Icon name="sound" />
+                      Nghe
+                    </button>
+                  )}
+                  <button
+                    className="btn btn-stage"
+                    aria-label="Thẻ tiếp theo"
+                    onClick={() => leave('next')}
+                  >
+                    <Icon name="next" />
+                  </button>
+                </div>
+
+                {/* The height is fixed so that the card does not jump on a flip. */}
+                <div className="mt-3 min-h-14">
+                  {flipped ? (
+                    <div
+                      className="grid grid-cols-4 gap-2"
+                      role="group"
+                      aria-label="Bạn nhớ thẻ này thế nào?"
+                    >
+                      {RATINGS.map(({ value, label, color }, i) => (
+                        <button
+                          key={value}
+                          className="btn animate-rise border-b-4 border-paper border-b-accent-line px-2 font-bold text-ink"
+                          style={{ ...accent(color), animationDelay: `${i * 45}ms` }}
+                          disabled={busy}
+                          onClick={() => rate(value)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="pt-2 text-center text-sm">
+                      Chạm để lật, lướt sang trái để qua thẻ mới
+                    </p>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="min-h-0 flex-1 overflow-y-auto pt-1">
+                {mode === 'quiz' ? (
+                  <QuizCard
+                    key={`${index}-${view.front}-${view.back}`}
+                    card={view}
+                    deck={viewDeck}
+                    others={deck.cards
+                      .filter((c) => c.id !== card.id)
+                      .map((c) => (reverse ? c.front : c.back))}
+                    active={!dialog}
+                    busy={busy}
+                    onDone={finish}
+                  />
+                ) : (
+                  <ListenCard
+                    key={`${index}-${view.front}-${view.back}`}
+                    card={view}
+                    deck={viewDeck}
+                    busy={busy}
+                    onRead={read}
+                    onDone={finish}
+                  />
+                )}
+                <button
+                  className="btn btn-plain mt-2 w-full text-on-fill"
+                  disabled={busy}
+                  onClick={() => goTo(index + 1)}
+                >
+                  Bỏ qua thẻ này
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <>
@@ -300,6 +394,7 @@ export function Study() {
                   <button
                     className="btn btn-white"
                     onClick={() => {
+                      setQueue(inOrder(queue.filter((c, i) => queue.indexOf(c) === i)))
                       setTally({})
                       setCameBack(false)
                       goTo(0)
@@ -338,9 +433,12 @@ export function Study() {
                   if (dialog === 'add') {
                     const added = await api.createCard(id, text)
                     setQueue((old) => [...old, added])
+                    setDeckCards((cards) => [...cards, added])
                   } else if (card) {
                     const saved = await api.updateCard(card.id, text)
-                    setQueue((old) => old.map((c) => (c.id === saved.id ? saved : c)))
+                    const replace = (old: Card[]) => old.map((c) => (c.id === saved.id ? saved : c))
+                    setQueue(replace)
+                    setDeckCards(replace)
                   }
                   close()
                 }}

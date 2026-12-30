@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
+import { TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
@@ -115,6 +116,10 @@ export function Home() {
               </li>
             ))}
           </ul>
+          {/* Room to see the picture, where the user's tree grows. */}
+          <div className="mt-12 flex min-h-80 items-end justify-center">
+            <TreeCaption />
+          </div>
         </>
       )}
 

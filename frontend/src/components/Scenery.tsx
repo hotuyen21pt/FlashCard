@@ -1,3 +1,5 @@
+import { GrowingTree } from './GrowingTree'
+
 const STARS = [
   [90, 80],
   [210, 150],
@@ -90,6 +92,11 @@ export function Scenery({ plain }: { plain?: boolean }) {
           />
         </g>
       ))}
+      {!plain && (
+        <g transform="translate(872 738)">
+          <GrowingTree />
+        </g>
+      )}
       <path fill="var(--hill-near)" d="M0 830c220-60 420-50 640-14s480 30 800-36v120H0z" />
     </svg>
   )

@@ -48,7 +48,9 @@ export function Dialog({ title, icon, wide, danger, onClose, children }: Props) 
         </span>
         <h2 className="pr-10 font-display text-2xl font-bold">{title}</h2>
       </div>
-      <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">{children(close)}</div>
+      <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-5 sm:px-6">
+        {children(close)}
+      </div>
       {/* Last in the DOM, so that opening the popup focuses the first field. */}
       <button
         type="button"

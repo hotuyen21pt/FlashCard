@@ -8,6 +8,7 @@ import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
+import { StudyOptions } from '../components/StudyOptions'
 import { api, errorText, type Card, type DeckDetail } from '../lib/api'
 import { accentStyle } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
@@ -85,6 +86,14 @@ export function DeckPage() {
                   <Icon name="play" />
                   Học {deck.cards.length} thẻ
                 </Link>
+                <Link to="study?mode=quiz" className="btn btn-stage">
+                  Trắc nghiệm
+                </Link>
+                {canSpeak && (
+                  <Link to="study?mode=listen" className="btn btn-stage">
+                    Nghe và gõ
+                  </Link>
+                )}
                 {due > 0 && due < deck.cards.length && (
                   <Link to="study?due=1" className="btn btn-stage">
                     Chỉ ôn {due} thẻ đến hạn
@@ -92,6 +101,7 @@ export function DeckPage() {
                 )}
               </div>
             )}
+            {deck.cards.length > 0 && <StudyOptions />}
           </section>
 
           <section className="animate-rise my-6" aria-label="Thêm thẻ">

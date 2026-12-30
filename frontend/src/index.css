@@ -58,6 +58,9 @@
     --house: #fff6e6;
     --roof: #d9705f;
     --window: #8fb9d6;
+    --own-tree: #3f9460;
+    --soil: #9c7a58;
+    --fruit: #ff7b7f;
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
@@ -85,6 +88,9 @@
     --house: #3a4263;
     --roof: #5a3b52;
     --window: #ffd98a;
+    --own-tree: #3c8f6c;
+    --soil: #33374c;
+    --fruit: #ff9aa0;
   }
   html:has(dialog[open]) {
     overflow: hidden;
@@ -220,6 +226,35 @@
     animation: stamp 0.24s var(--ease-settle);
   }
 
+  /* Quiz and listening answers. Marks and shapes repeat what the colours say. */
+  .choice {
+    @apply flex min-h-14 items-center gap-3 rounded-xl border-2 border-paper bg-paper px-3 py-2 text-left font-medium text-ink transition not-disabled:hover:border-accent-line not-disabled:active:scale-[0.98];
+  }
+  .choice[data-state='right'] {
+    @apply border-[#2b7a58];
+    background: color-mix(in oklab, #2b7a58 20%, var(--color-paper));
+  }
+  .choice[data-state='wrong'] {
+    @apply border-red-fill;
+    background: color-mix(in oklab, #c23340 16%, var(--color-paper));
+  }
+  .choice[data-state='other'] {
+    @apply opacity-60;
+  }
+  .choice-number {
+    @apply grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft font-display font-bold;
+  }
+  .diff-same {
+    background: color-mix(in oklab, #2b7a58 26%, transparent);
+  }
+  .diff-extra {
+    @apply line-through decoration-2;
+    background: color-mix(in oklab, #c23340 30%, transparent);
+  }
+  .diff-missing {
+    @apply underline decoration-3 underline-offset-4;
+    background: color-mix(in oklab, #c23340 30%, transparent);
+  }
   .scenery {
     @apply pointer-events-none fixed inset-0 -z-10 h-full w-full;
   }
