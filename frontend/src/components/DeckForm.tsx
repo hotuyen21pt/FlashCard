@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { errorText, type DeckFields } from '../lib/api'
 import { deckName, localToday } from '../lib/format'
-import { LANGUAGES } from '../lib/speech'
 import { Icon } from './Icon'
+import { LanguageSelect } from './LanguageSelect'
 
 const QUICK_DATES: [string, number][] = [
   ['Hôm nay', 0],
@@ -110,24 +110,5 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
         </button>
       </div>
     </form>
-  )
-}
-
-function LanguageSelect(props: { label: string; value: string; onChange(value: string): void }) {
-  return (
-    <label className="block">
-      <span className="label">{props.label}</span>
-      <select
-        className="field"
-        value={props.value}
-        onChange={(e) => props.onChange(e.target.value)}
-      >
-        {Object.entries(LANGUAGES).map(([code, name]) => (
-          <option key={code} value={code}>
-            {name}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }

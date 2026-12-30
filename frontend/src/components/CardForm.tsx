@@ -1,11 +1,20 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { errorText, type CardText, type DeckFields } from '../lib/api'
 import { canDictate, canSpeak, dictate, speak, stopSpeaking } from '../lib/speech'
-import { canTranslate, translate } from '../lib/translate'
+import {
+  canTranslate,
+  readLanguages,
+  saveLanguages,
+  translate,
+  type Languages,
+} from '../lib/translate'
 import { Icon } from './Icon'
+import { LanguageSelect } from './LanguageSelect'
+
+type SideName = keyof Languages
 
 interface Props {
-  deck: DeckFields
+  deck: DeckFields & { id: string }
   card?: CardText
   submitLabel: string
   onSubmit(card: CardText): Promise<void>
@@ -19,6 +28,12 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [translating, setTranslating] = useState(false)
+  const [generated, setGenerated] = useState<{ side: SideName; text: string } | null>(null)
+  const [languages, setLanguages] = useState(() => readLanguages(deck))
+  useEffect(
+    () => setLanguages(readLanguages(deck)),
+    [deck.id, deck.front_lang, deck.back_lang], // The deck can be edited while this form is open.
+  )
   const form = useRef<HTMLFormElement>(null)
   const latest = useRef({ front, back })
   useEffect(() => {
@@ -26,19 +41,37 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
   })
 
   // Fills the empty side, so it never replaces something the user wrote.
-  const toBack = front.trim() !== ''
-  const oneSideEmpty = toBack !== (back.trim() !== '')
+  // An untouched translation counts as empty: it can be done again in another language.
+  const isEmpty = (side: SideName, text: string, other: string) =>
+    !text.trim() || (generated?.side === side && generated.text === text && other.trim() !== '')
+  const frontEmpty = isEmpty('front', front, back)
+  const backEmpty = isEmpty('back', back, front)
+  const [from, to]: SideName[] = frontEmpty && !backEmpty ? ['back', 'front'] : ['front', 'back']
+
+  function changeLanguages(next: Languages) {
+    saveLanguages(deck, next)
+    setLanguages(next)
+    setError('')
+  }
+
+  function chooseLanguage(side: SideName, lang: string) {
+    const other = side === 'front' ? 'back' : 'front'
+    const next = { ...languages, [side]: lang }
+    // Picking the language of the other side swaps the two.
+    if (!canTranslate(next.front, next.back)) next[other] = languages[side]
+    changeLanguages(next)
+  }
 
   async function fillOtherSide() {
-    const [from, to] = toBack ? (['front', 'back'] as const) : (['back', 'front'] as const)
-    const text = latest.current[from].trim()
+    const { [from]: source, [to]: before } = latest.current
     setTranslating(true)
     setError('')
     try {
-      const result = await translate(text, deck[`${from}_lang`], deck[`${to}_lang`])
+      const result = await translate(source.trim(), languages[from], languages[to])
       // The user may have typed or saved the card in the meantime.
-      if (latest.current[from].trim() === text && !latest.current[to].trim()) {
+      if (latest.current[from] === source && latest.current[to] === before) {
         ;(to === 'back' ? setBack : setFront)(result)
+        setGenerated({ side: to, text: result })
       }
     } catch (e) {
       setError(errorText(e))
@@ -61,6 +94,7 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
       if (!card) {
         setFront('')
         setBack('')
+        setGenerated(null)
         form.current?.querySelector('textarea')?.focus()
       }
     } catch (e) {
@@ -88,24 +122,54 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel }: Props)
           onError={setError}
         />
       </div>
+      <div
+        role="group"
+        aria-label="Dịch"
+        className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 sm:grid-cols-[1fr_auto_1fr_auto]"
+      >
+        <LanguageSelect
+          label="Dịch từ"
+          value={languages[from]}
+          disabled={translating}
+          onChange={(lang) => chooseLanguage(from, lang)}
+        />
+        <button
+          type="button"
+          className="btn btn-plain min-h-12 px-2.5 text-ink"
+          aria-label="Đổi chiều dịch"
+          title="Đổi chiều dịch"
+          disabled={translating}
+          onClick={() => changeLanguages({ front: languages.back, back: languages.front })}
+        >
+          <Icon name="swap" />
+        </button>
+        <LanguageSelect
+          label="Sang"
+          value={languages[to]}
+          disabled={translating}
+          onChange={(lang) => chooseLanguage(to, lang)}
+        />
+        <button
+          type="button"
+          className="btn col-span-3 min-h-12 sm:col-span-1"
+          title="Điền mặt còn trống bằng bản dịch của MyMemory"
+          disabled={
+            frontEmpty === backEmpty ||
+            translating ||
+            !canTranslate(languages.front, languages.back)
+          }
+          onClick={fillOtherSide}
+        >
+          <Icon name="translate" />
+          {translating ? 'Đang dịch…' : 'Dịch'}
+        </button>
+      </div>
       {error && (
         <p role="alert" className="text-sm text-red">
           {error}
         </p>
       )}
       <div className="flex justify-end gap-2">
-        {canTranslate(deck.front_lang, deck.back_lang) && (
-          <button
-            type="button"
-            className="btn mr-auto"
-            title="Điền mặt còn trống bằng bản dịch của MyMemory"
-            disabled={!oneSideEmpty || translating}
-            onClick={fillOtherSide}
-          >
-            <Icon name="translate" />
-            {translating ? 'Đang dịch…' : 'Dịch'}
-          </button>
-        )}
         {onCancel && (
           <button type="button" className="btn btn-plain" onClick={onCancel}>
             Hủy
