@@ -15,7 +15,7 @@ const Star = ({ x, y, r }: { x: number; y: number; r: number }) => (
   />
 )
 
-/** Drawn towards the bottom right, because the name of the deck is at the top left. */
+/** In the order of PICTURES. Drawn towards the bottom right, because the name of the deck is at the top left. */
 const SCENES: ReactNode[] = [
   // Mountains and sun
   <>
@@ -88,8 +88,8 @@ const SCENES: ReactNode[] = [
   </>,
 ]
 
-/** The picture on the cover of a deck. Like the colour, it comes from the id. */
-export function CoverArt({ deckId }: { deckId: string }) {
+/** The picture on the cover of a deck: a place in PICTURES. */
+export function CoverArt({ picture }: { picture: number }) {
   return (
     <svg
       aria-hidden="true"
@@ -100,7 +100,7 @@ export function CoverArt({ deckId }: { deckId: string }) {
       fill="none"
       className="cover-art"
     >
-      {SCENES[parseInt(deckId.slice(-6), 16) % SCENES.length]}
+      {SCENES[picture]}
     </svg>
   )
 }

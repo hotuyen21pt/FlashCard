@@ -17,6 +17,9 @@ export interface DeckFields {
   study_date: string
   front_lang: string
   back_lang: string
+  /** Places in COLORS and PICTURES. Null: the app picks. */
+  color: number | null
+  picture: number | null
 }
 
 export interface Deck extends DeckFields {
@@ -28,6 +31,23 @@ export interface Deck extends DeckFields {
 export interface DeckDetail extends Deck {
   cards: Card[]
 }
+
+/** The server could not be reached. */
+export class OfflineError extends Error {}
+
+let online = navigator.onLine
+const connectionListeners = new Set<() => void>()
+export const isOnline = () => online
+export const onConnectionChange = (listener: () => void) => connectionListeners.add(listener)
+
+function setOnline(next: boolean) {
+  if (next === online) return
+  online = next
+  connectionListeners.forEach((listener) => listener())
+}
+window.addEventListener('offline', () => setOnline(false))
+
+const TIMEOUT_MS = 20_000
 
 export class ApiError extends Error {
   readonly status: number
@@ -66,14 +86,17 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
       method,
       // Lets a change finish even if the page is closed right after it.
       keepalive: method !== 'GET',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.')
+    setOnline(false)
+    throw new OfflineError('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.')
   }
+  setOnline(true)
   if (!response.ok) {
     const detail = await response.json().then(
       (json) => json.detail,
@@ -88,16 +111,20 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 export const api = {
+  health: () => request<unknown>('GET', '/health'),
+  library: () => request<DeckDetail[]>('GET', '/library'),
   decks: () => request<Deck[]>('GET', '/decks'),
   deck: (id: string) => request<DeckDetail>('GET', `/decks/${id}`),
   createDeck: (deck: DeckFields) => request<DeckDetail>('POST', '/decks', deck),
   updateDeck: (id: string, deck: DeckFields) => request<DeckDetail>('PUT', `/decks/${id}`, deck),
   deleteDeck: (id: string) => request<void>('DELETE', `/decks/${id}`),
-  createCard: (deckId: string, card: CardText) =>
-    request<Card>('POST', `/decks/${deckId}/cards`, card),
+  // The ids make it safe to send these two again when the answer got lost.
+  createCard: (deckId: string, id: string, card: CardText) =>
+    request<Card>('POST', `/decks/${deckId}/cards`, { ...card, id }),
   updateCard: (id: string, card: CardText) => request<Card>('PUT', `/cards/${id}`, card),
   deleteCard: (id: string) => request<void>('DELETE', `/cards/${id}`),
-  review: (id: string, rating: Rating) => request<Card>('POST', `/cards/${id}/review`, { rating }),
+  review: (cardId: string, id: string, rating: Rating) =>
+    request<Card>('POST', `/cards/${cardId}/review`, { rating, id }),
 }
 
 export const errorText = (error: unknown) =>

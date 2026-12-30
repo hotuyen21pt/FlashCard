@@ -8,18 +8,21 @@ import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
-import { Icon } from '../components/Icon'
+import { Icon, type IconName } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
 import { StudyOptions } from '../components/StudyOptions'
 import { useMedia } from '../lib/media'
 import { api, errorText, type Card } from '../lib/api'
-import { accentStyle, morphStyle } from '../lib/accent'
+import { accentStyle, morphStyle, pictureOf } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
-import { canSpeak, speak, stopSpeaking } from '../lib/speech'
+import { searchable } from '../lib/diff'
+import { canDictate, canSpeak, speak, stopSpeaking } from '../lib/speech'
 import {
   addCard,
   discardDraft,
   forgetDeck,
+  isProblem,
+  knownDeck,
   loadDeck,
   patchCards,
   putDeck,
@@ -27,7 +30,15 @@ import {
   useDeck,
   useDecks,
   useDrafts,
+  useOnline,
 } from '../lib/store'
+
+const MODES: [mode: string, icon: IconName, label: string][] = [['quiz', 'quiz', 'Trắc nghiệm']]
+if (canSpeak) MODES.push(['listen', 'sound', 'Nghe và gõ'])
+if (canSpeak && canDictate) MODES.push(['speak', 'mic', 'Luyện nói'])
+
+/** A shorter list is quicker to look through than to search. */
+const SEARCH_FROM = 6
 
 export function DeckPage() {
   const id = useParams().id!
@@ -37,7 +48,9 @@ export function DeckPage() {
   // The name and the numbers are known from the list before the cards arrive.
   const deck = detail ?? summary
   const drafts = useDrafts().filter((draft) => draft.deckId === id)
+  const online = useOnline()
   const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
   // With room to spare the form stays on the page; on phones a button opens it.
   const wide = useMedia('(min-width: 1024px)')
   const [adding, setAdding] = useState(false)
@@ -45,18 +58,27 @@ export function DeckPage() {
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [deleting, setDeleting] = useState<Card | 'deck' | null>(null)
 
+  // Again when the connection comes back.
   useEffect(() => {
-    loadDeck(id).catch((e) => setError(errorText(e)))
+    setError('')
+    loadDeck(id).catch((e) => {
+      if (isProblem(e, knownDeck(id) !== null)) setError(errorText(e))
+    })
     return stopSpeaking
-  }, [id])
+  }, [id, online])
 
   const total = deck?.card_count ?? 0
   const due = deck?.due_count ?? 0
+  const wanted = searchable(query)
+  // Newest first, so a card just added shows up beside the form.
+  const cards = [...(detail?.cards ?? [])]
+    .reverse()
+    .filter((card) => searchable(`${card.front}\n${card.back}`).includes(wanted))
 
   return (
     <main
       className="mx-auto max-w-3xl px-4 pb-28 pt-5 lg:max-w-6xl lg:pb-10"
-      style={accentStyle(id)}
+      style={accentStyle(deck ?? { id })}
     >
       <Scenery />
       <div className="mb-3 flex items-center justify-between">
@@ -82,7 +104,7 @@ export function DeckPage() {
               style={morphStyle(id)}
               className="cover morph relative rounded-3xl p-5 shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)] sm:p-6"
             >
-              <CoverArt deckId={id} />
+              <CoverArt picture={pictureOf(deck)} />
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}
@@ -127,20 +149,20 @@ export function DeckPage() {
                       Chỉ ôn {due} thẻ đến hạn
                     </Link>
                   )}
-                  <Link to="study?mode=quiz" viewTransition className="btn btn-stage min-h-12 px-2">
-                    <Icon name="quiz" />
-                    Trắc nghiệm
-                  </Link>
-                  {canSpeak && (
-                    <Link
-                      to="study?mode=listen"
-                      viewTransition
-                      className="btn btn-stage min-h-12 px-2"
-                    >
-                      <Icon name="sound" />
-                      Nghe và gõ
-                    </Link>
-                  )}
+                  {/* An odd last button takes the whole row. */}
+                  <div className="col-span-2 grid grid-cols-2 gap-2.5">
+                    {MODES.map(([mode, icon, label]) => (
+                      <Link
+                        key={mode}
+                        to={`study?mode=${mode}`}
+                        viewTransition
+                        className="btn btn-stage min-h-12 px-2 last:odd:col-span-2"
+                      >
+                        <Icon name={icon} />
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
               {total > 0 && <StudyOptions />}
@@ -168,11 +190,32 @@ export function DeckPage() {
             {!detail && total > 0 && !error && (
               <Skeleton className="h-16" count={Math.min(total, 5)} />
             )}
+            {total >= SEARCH_FROM && (
+              <div className="mb-3">
+                <label className="relative block">
+                  <span className="sr-only">Tìm thẻ trong bộ này</span>
+                  <span className="pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center text-muted">
+                    <Icon name="search" />
+                  </span>
+                  <input
+                    type="search"
+                    className="field pl-11 shadow-sm"
+                    placeholder={`Tìm trong ${total} thẻ`}
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </label>
+                {wanted && detail && (
+                  <p role="status" className="mt-2 text-sm font-medium">
+                    {cards.length > 0 ? `Tìm thấy ${cards.length} thẻ` : 'Không có thẻ nào khớp'}
+                  </p>
+                )}
+              </div>
+            )}
             <ul className="space-y-2">
-              {/* Newest first, so a card just added shows up beside the form. */}
               {[...drafts].reverse().map((draft) => (
                 <li
-                  key={draft.key}
+                  key={draft.id}
                   className="sheet animate-rise flex flex-wrap items-center gap-x-4 py-2 pl-5 pr-2"
                 >
                   <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
@@ -186,19 +229,21 @@ export function DeckPage() {
                       <p role="alert" className="mr-auto text-sm text-red">
                         {draft.error}
                       </p>
-                      <button className="btn btn-plain" onClick={() => discardDraft(draft.key)}>
+                      <button className="btn btn-plain" onClick={() => discardDraft(draft)}>
                         Bỏ thẻ này
                       </button>
-                      <button className="btn" onClick={() => retryDraft(draft.key)}>
+                      <button className="btn" onClick={() => retryDraft(draft.id)}>
                         Lưu lại
                       </button>
                     </div>
                   ) : (
-                    <span className="pr-3 text-sm text-muted">Đang lưu…</span>
+                    <span className="pr-3 text-sm text-muted">
+                      {online ? 'Đang lưu…' : 'Chờ có mạng'}
+                    </span>
                   )}
                 </li>
               ))}
-              {[...(detail?.cards ?? [])].reverse().map((card) => (
+              {cards.map((card) => (
                 <li
                   key={card.id}
                   className="sheet flex items-center py-1.5 pl-4 pr-1.5 transition-shadow hover:shadow-[0_2px_4px_rgb(31_42_68/.14),0_10px_24px_rgb(31_42_68/.16)] sm:pl-5"

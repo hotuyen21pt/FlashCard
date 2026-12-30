@@ -62,7 +62,8 @@ export function stopSpeaking() {
 interface Recognition {
   lang: string
   interimResults: boolean
-  onresult: ((event: { results: { 0: { transcript: string } }[] }) => void) | null
+  maxAlternatives: number
+  onresult: ((event: { results: ArrayLike<{ transcript: string }>[] }) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
@@ -84,15 +85,23 @@ const DICTATION_ERRORS: Record<string, string> = {
   'language-not-supported': 'Trình duyệt chưa nhận được giọng nói của ngôn ngữ này.',
 }
 
-/** Listens for one phrase. */
+/** Listens for one phrase. onText gets the best guess first, then other guesses. */
 export function dictate(
   lang: string,
-  handlers: { onText(text: string): void; onError(message: string): void; onEnd(): void },
+  handlers: {
+    onText(text: string, guesses: string[]): void
+    onError(message: string): void
+    onEnd(): void
+  },
 ): Recognition {
   const recognition = new RecognitionClass!()
   recognition.lang = lang
   recognition.interimResults = false
-  recognition.onresult = (event) => handlers.onText(event.results[0][0].transcript)
+  recognition.maxAlternatives = 5
+  recognition.onresult = (event) => {
+    const guesses = Array.from(event.results[0], (guess) => guess.transcript)
+    handlers.onText(guesses[0], guesses)
+  }
   recognition.onerror = (event) => {
     if (event.error !== 'aborted') {
       handlers.onError(DICTATION_ERRORS[event.error] ?? 'Không nhận được giọng nói.')

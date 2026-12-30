@@ -8,11 +8,12 @@ import { exitTime, FlipCard, type Exit } from '../components/FlipCard'
 import { ListenCard } from '../components/ListenCard'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { QuizCard } from '../components/QuizCard'
+import { SpeakCard } from '../components/SpeakCard'
 import { Scenery } from '../components/Scenery'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
-import { api, errorText, type Card, type Rating } from '../lib/api'
+import { api, errorText, OfflineError, type Card, type Rating } from '../lib/api'
 import { accent, accentStyle } from '../lib/accent'
 import { feedback } from '../lib/feedback'
 import { waterTree } from '../lib/garden'
@@ -21,7 +22,15 @@ import { shuffle } from '../lib/shuffle'
 import { deckName } from '../lib/format'
 import { RATINGS } from '../lib/ratings'
 import { canSpeak, speak, stopSpeaking } from '../lib/speech'
-import { freshDeck, loadDeck, patchCards, saveReview, useDeck } from '../lib/store'
+import {
+  freshDeck,
+  knownDeck,
+  loadDeck,
+  patchCards,
+  saveReview,
+  useDeck,
+  useOnline,
+} from '../lib/store'
 
 const AUTO_READ_KEY = 'flashcard.autoRead'
 
@@ -48,18 +57,27 @@ export function Study() {
   const leaving = useRef(false)
   const [autoRead, setAutoRead] = useState(() => localStorage.getItem(AUTO_READ_KEY) === '1')
 
+  // Again when the connection comes back.
+  const online = useOnline()
   useEffect(() => {
     if (!started) {
-      loadDeck(id).then(
-        (loaded) => {
-          setQueue(start(loaded.cards))
-          setStarted(true)
-        },
-        (e) => setMessage(errorText(e)),
-      )
+      setMessage('')
+      loadDeck(id)
+        .catch((e) => {
+          const copy = knownDeck(id)
+          if (copy && e instanceof OfflineError) return copy
+          throw e
+        })
+        .then(
+          (loaded) => {
+            setQueue(start(loaded.cards))
+            setStarted(true)
+          },
+          (e) => setMessage(errorText(e)),
+        )
     }
-    return stopSpeaking
-  }, [id])
+  }, [id, online])
+  useEffect(() => stopSpeaking, [id])
 
   const card = queue[index] as Card | undefined
   // What the user sees. With "reverse" on, the two sides trade places.
@@ -108,7 +126,9 @@ export function Study() {
     if (text && lang) setMessage(speak(text, lang) ?? '')
   }, [text, lang])
 
-  const autoReads = mode === 'listen' || autoRead
+  const SpokenCard = mode === 'speak' ? SpeakCard : ListenCard
+  const alwaysReads = mode === 'listen' || mode === 'speak'
+  const autoReads = alwaysReads || autoRead
   useEffect(() => {
     if (canSpeak && autoReads && !dialog) read()
     // index: two cards in a row can have the same text.
@@ -190,7 +210,7 @@ export function Study() {
   const busy = exit !== null
 
   return (
-    <div style={accentStyle(id)} className="stage overflow-x-clip">
+    <div style={accentStyle(deck)} className="stage overflow-x-clip">
       <Scenery plain />
       <main className="mx-auto flex h-dvh max-w-xl flex-col lg:max-w-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <header className="flex items-center gap-1.5">
@@ -251,7 +271,7 @@ export function Study() {
                 <MusicPlayer className="btn-stage" />
                 <ThemeToggle className="btn-stage" />
               </div>
-              {canSpeak && mode !== 'listen' && (
+              {canSpeak && !alwaysReads && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-2">
                   <input
                     type="checkbox"
@@ -359,7 +379,7 @@ export function Study() {
                     onDone={finish}
                   />
                 ) : (
-                  <ListenCard
+                  <SpokenCard
                     key={`${index}-${view.front}-${view.back}`}
                     card={view}
                     deck={viewDeck}
@@ -440,7 +460,7 @@ export function Study() {
                 onCancel={close}
                 onSubmit={async (text) => {
                   if (dialog === 'add') {
-                    const added = await api.createCard(id, text)
+                    const added = await api.createCard(id, crypto.randomUUID(), text)
                     setQueue((old) => [...old, added])
                     patchCards(id, (cards) => [...cards, added])
                   } else if (card) {

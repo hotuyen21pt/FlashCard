@@ -12,6 +12,10 @@ export interface Comparison {
 export const normalize = (text: string) =>
   text.normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' ')
 
+/** For searching: "muon" finds "mượn". */
+export const searchable = (text: string) =>
+  normalize(text).normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd')
+
 /** Marks which units of each text belong to their longest common sequence. */
 function align(
   a: string[],

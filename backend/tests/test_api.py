@@ -1,3 +1,4 @@
+import uuid
 from datetime import timedelta
 
 import pytest
@@ -75,3 +76,39 @@ def test_invalid_card_text(created_decks, front):
     url = f"/api/decks/{deck['id']}/cards"
     res = client.post(url, json={"front": front, "back": "b"})
     assert res.status_code == 422
+
+
+def test_sending_twice_counts_once(created_decks):
+    deck, other = new_deck(created_decks), new_deck(created_decks)
+    url = f"/api/decks/{deck['id']}/cards"
+    body = {"id": str(uuid.uuid4()), "front": "a", "back": "b"}
+    assert client.post(url, json=body).status_code == 201
+    assert client.post(url, json=body).json()["id"] == body["id"]
+    assert len(client.get(f"/api/decks/{deck['id']}").json()["cards"]) == 1
+    res = client.post(f"/api/decks/{other['id']}/cards", json=body)
+    assert res.status_code == 409
+
+    review = f"/api/cards/{body['id']}/review"
+    first, second = ({"id": str(uuid.uuid4()), "rating": "good"} for _ in range(2))
+    due = [client.post(review, json=r).json()["due_on"] for r in (first, first, second)]
+    assert due == [str(today() + timedelta(days=n)) for n in (1, 1, 3)]
+
+
+def test_cover_choice(created_decks):
+    deck = new_deck(created_decks, color=2, picture=5)
+    assert (deck["color"], deck["picture"]) == (2, 5)
+    url = f"/api/decks/{deck['id']}"
+    # An older version of the app leaves the cover out. That must not reset it.
+    res = client.put(url, json={"title": "x", "study_date": "2026-12-29"}).json()
+    assert (res["title"], res["color"], res["picture"]) == ("x", 2, 5)
+    bad = {"study_date": "2026-12-29", "color": 6}
+    assert client.put(url, json=bad).status_code == 422
+
+
+def test_library_has_every_deck_with_its_cards(created_decks):
+    full, empty = new_deck(created_decks), new_deck(created_decks)
+    card = new_card(full)
+    found = {deck["id"]: deck for deck in client.get("/api/library").json()}
+    assert [c["id"] for c in found[full["id"]]["cards"]] == [card["id"]]
+    assert found[full["id"]]["due_count"] == 1
+    assert found[empty["id"]]["cards"] == []

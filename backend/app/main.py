@@ -1,17 +1,28 @@
 import logging
 import uuid
+from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .config import get_settings
 from .db import Card, Deck, get_db
 from .scheduler import schedule
-from .schemas import CardIn, CardOut, DeckDetail, DeckIn, DeckOut, ReviewIn
+from .schemas import (
+    CardIn,
+    CardOut,
+    DeckDetail,
+    DeckIn,
+    DeckOut,
+    NewCardIn,
+    ReviewIn,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +87,8 @@ def deck_fields(deck: Deck) -> dict:
         "study_date": deck.study_date,
         "front_lang": deck.front_lang,
         "back_lang": deck.back_lang,
+        "color": deck.color,
+        "picture": deck.picture,
     }
 
 
@@ -83,6 +96,10 @@ def deck_detail(db: Session, deck: Deck) -> DeckDetail:
     rows = db.scalars(
         select(Card).where(Card.deck_id == deck.id).order_by(Card.created_at, Card.id)
     )
+    return with_cards(deck, rows)
+
+
+def with_cards(deck: Deck, rows: Iterable[Card]) -> DeckDetail:
     cards = [card_out(card) for card in rows]
     return DeckDetail(
         **deck_fields(deck),
@@ -115,6 +132,18 @@ def list_decks(db: Db) -> list[DeckOut]:
     ]
 
 
+@router.get("/library")
+def library(db: Db) -> list[DeckDetail]:
+    """Every deck with its cards, so that the browser can keep a copy for offline use."""
+    cards = defaultdict(list)
+    for card in db.scalars(select(Card).order_by(Card.created_at, Card.id)):
+        cards[card.deck_id].append(card)
+    decks = db.scalars(
+        select(Deck).order_by(Deck.study_date.desc(), Deck.created_at.desc())
+    )
+    return [with_cards(deck, cards[deck.id]) for deck in decks]
+
+
 @router.post("/decks", status_code=201)
 def create_deck(body: DeckIn, db: Db) -> DeckDetail:
     deck = Deck(**body.model_dump())
@@ -131,7 +160,8 @@ def get_deck(deck_id: uuid.UUID, db: Db) -> DeckDetail:
 @router.put("/decks/{deck_id}")
 def update_deck(deck_id: uuid.UUID, body: DeckIn, db: Db) -> DeckDetail:
     deck = get_deck_or_404(db, deck_id)
-    for name, value in body.model_dump().items():
+    # Only what was sent: an older version of the app does not know every field.
+    for name, value in body.model_dump(exclude_unset=True).items():
         setattr(deck, name, value)
     db.commit()
     return deck_detail(db, deck)
@@ -144,11 +174,21 @@ def delete_deck(deck_id: uuid.UUID, db: Db) -> None:
 
 
 @router.post("/decks/{deck_id}/cards", status_code=201)
-def create_card(deck_id: uuid.UUID, body: CardIn, db: Db) -> CardOut:
-    deck = get_deck_or_404(db, deck_id)
-    card = Card(deck_id=deck.id, due_on=today(), **body.model_dump())
+def create_card(deck_id: uuid.UUID, body: NewCardIn, db: Db) -> CardOut:
+    get_deck_or_404(db, deck_id)
+    card_id = body.id or uuid.uuid4()
+    card = Card(
+        id=card_id, deck_id=deck_id, due_on=today(), front=body.front, back=body.back
+    )
     db.add(card)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # The same card sent again, because its first answer got lost on the way.
+        card = db.get(Card, card_id)
+        if card is None or card.deck_id != deck_id:
+            raise HTTPException(409, "Không thêm được thẻ này. Hãy thử lại.") from None
     return card_out(card)
 
 
@@ -169,6 +209,9 @@ def delete_card(card_id: uuid.UUID, db: Db) -> None:
 @router.post("/cards/{card_id}/review")
 def review_card(card_id: uuid.UUID, body: ReviewIn, db: Db) -> CardOut:
     card = get_card_or_404(db, card_id)
+    if body.id is not None and body.id == card.last_review:
+        return card_out(card)
+    card.last_review = body.id
     card.interval_days, card.ease = schedule(body.rating, card.interval_days, card.ease)
     card.due_on = today() + timedelta(days=card.interval_days)
     db.commit()

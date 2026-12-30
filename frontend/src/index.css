@@ -262,6 +262,19 @@
     outline-offset: 2px;
   }
 
+  /* Choosing the cover of a deck. */
+  .swatch {
+    @apply relative grid size-11 cursor-pointer place-items-center rounded-full bg-accent text-white ring-offset-2 ring-offset-paper transition has-checked:ring-2 has-checked:ring-accent-line;
+  }
+  .picture-choice {
+    @apply relative grid h-16 cursor-pointer place-items-center rounded-xl ring-offset-2 ring-offset-paper transition has-checked:ring-2 has-checked:ring-accent-line;
+  }
+  .swatch:has(:focus-visible),
+  .picture-choice:has(:focus-visible) {
+    outline: 3px solid #2f6fb3;
+    outline-offset: 4px;
+  }
+
   /* The card editor: both sides, translating and saving in one panel. */
   .composer {
     @apply overflow-hidden rounded-2xl border border-line bg-paper text-ink shadow-[0_10px_28px_-14px_rgb(31_42_68/.4)] transition;

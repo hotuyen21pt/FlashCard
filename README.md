@@ -32,7 +32,7 @@ docker compose exec api pytest
 
 ## Đưa lên mạng
 
-1. Tạo project trên Supabase. Mở **SQL Editor** và chạy `supabase/migrations/0001_init.sql`. Với project đã có từ trước, chỉ chạy `supabase/migrations/0002_remove_auth.sql` để chuyển các bộ thẻ sang dữ liệu chung.
+1. Tạo project trên Supabase. Mở **SQL Editor** và chạy lần lượt các file trong `supabase/migrations`. Với project đã có từ trước, chỉ chạy những file chưa chạy, và chạy **trước** khi deploy bản mới.
 2. Đưa mã nguồn lên GitHub rồi import vào Vercel, giữ thư mục gốc của repo làm Root Directory.
 3. Khai báo `DATABASE_URL` trong `.env.example` trên Vercel, dùng connection string Supabase **Transaction pooler** (port `6543`). Biến này là bí mật.
 4. Sau khi deploy, mở `/api/health`. Kết quả đúng là `{"status":"ok"}`.
@@ -51,8 +51,9 @@ Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website 
 - **Lật thẻ**: chạm để lật, lướt để qua thẻ, rồi tự chấm mức nhớ.
 - **Trắc nghiệm**: chọn 1 trong 4 đáp án, đáp án sai lấy từ các thẻ khác trong bộ.
 - **Nghe và gõ**: app đọc từ, bạn gõ lại, chỗ sai được tô màu.
+- **Luyện nói**: app đọc mẫu, bạn nói lại, trình duyệt nhận giọng nói rồi so với thẻ. Cần mạng và trình duyệt có hỗ trợ (tốt nhất là Chrome, Edge).
 
-Trong Trắc nghiệm và Nghe và gõ, trả lời sai thì thẻ được hỏi lại ở cuối lượt. Trả lời đúng một thẻ chưa đến hạn không làm thay đổi lịch ôn.
+Trong Trắc nghiệm, Nghe và gõ, Luyện nói, trả lời sai thì thẻ được hỏi lại ở cuối lượt. Trả lời đúng một thẻ chưa đến hạn không làm thay đổi lịch ôn.
 
 Các tùy chọn (đảo chiều, trộn thẻ, âm thanh và rung) và cây lớn dần theo số ngày học được lưu trong trình duyệt của từng thiết bị, không lưu vào database. iPhone không hỗ trợ rung trên web.
 
@@ -69,4 +70,4 @@ Nút Dịch khi tạo thẻ dùng [MyMemory](https://mymemory.translated.net), m
 - Android (Chrome): mở menu ⋮, chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".
 - iPhone (Safari): bấm nút Chia sẻ, chọn "Thêm vào MH chính".
 
-Khi mất mạng, app vẫn mở được nhưng không tải và không lưu được thẻ. Cấu hình nằm trong `frontend/vite.config.ts`. Service worker chỉ có trong bản build, không có khi chạy `npm run dev`.
+Khi mất mạng, bạn vẫn học được các bộ thẻ đã tải về thiết bị (trang chủ tự tải tất cả). Kết quả học và thẻ mới được giữ lại, rồi tự gửi khi có mạng. Tạo, sửa, xóa bộ thẻ và sửa, xóa thẻ thì cần mạng. Cấu hình nằm trong `frontend/vite.config.ts`. Service worker chỉ có trong bản build, không có khi chạy `npm run dev`.

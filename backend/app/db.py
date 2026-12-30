@@ -22,6 +22,8 @@ class Deck(Base):
     study_date: Mapped[date]
     front_lang: Mapped[str]
     back_lang: Mapped[str]
+    color: Mapped[int | None]
+    picture: Mapped[int | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -35,6 +37,7 @@ class Card(Base):
     interval_days: Mapped[int] = mapped_column(default=0)
     ease: Mapped[float] = mapped_column(default=2.5)
     due_on: Mapped[date]
+    last_review: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

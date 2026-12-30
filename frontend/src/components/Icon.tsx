@@ -2,6 +2,7 @@ const PATHS = {
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',
   down: 'M6 9l6 6 6-6',
+  search: 'M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.5 15.5L20 20',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   quiz: 'M4 6h2M4 12h2M4 18h2M10 6h10M10 12h10M10 18h6',
   plus: 'M12 5v14M5 12h14',

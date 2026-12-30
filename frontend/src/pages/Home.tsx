@@ -10,12 +10,17 @@ import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText } from '../lib/api'
-import { accent, accentStyle, morphStyle } from '../lib/accent'
+import { accent, accentStyle, morphStyle, pictureOf } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
-import { loadDecks, prefetchDeck, putDeck, useDecks } from '../lib/store'
-
-/** Decks to load ahead, one after the other, so that opening one is instant. */
-const PREFETCH = 6
+import {
+  hasDecks,
+  isProblem,
+  loadDecks,
+  loadLibrary,
+  putDeck,
+  useDecks,
+  useOnline,
+} from '../lib/store'
 
 export function Home() {
   const navigate = useNavigate()
@@ -24,26 +29,16 @@ export function Home() {
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
 
+  // Again when the connection comes back.
+  const online = useOnline()
   useEffect(() => {
-    let left = false
-    async function load() {
-      try {
-        const loaded = await loadDecks()
-        const due = loaded.filter((deck) => deck.due_count > 0)
-        const rest = loaded.filter((deck) => deck.due_count === 0)
-        for (const deck of [...due, ...rest].slice(0, PREFETCH)) {
-          if (left) return
-          await prefetchDeck(deck.id)
-        }
-      } catch (e) {
-        setError(errorText(e))
-      }
-    }
-    void load()
-    return () => {
-      left = true
-    }
-  }, [])
+    setError('')
+    loadDecks()
+      .then(loadLibrary)
+      .catch((e) => {
+        if (isProblem(e, hasDecks())) setError(errorText(e))
+      })
+  }, [online])
 
   const nextDeck = decks?.find((deck) => deck.due_count > 0)
   const due = decks?.reduce((sum, deck) => sum + deck.due_count, 0) ?? 0
@@ -112,16 +107,14 @@ export function Home() {
               <li
                 key={deck.id}
                 className={rise}
-                onPointerEnter={() => prefetchDeck(deck.id)}
-                onFocus={() => prefetchDeck(deck.id)}
-                style={{ ...accentStyle(deck.id), animationDelay: `${Math.min(i, 8) * 50}ms` }}
+                style={{ ...accentStyle(deck), animationDelay: `${Math.min(i, 8) * 50}ms` }}
               >
                 <article className="deck h-full">
                   <div
                     style={morphStyle(deck.id)}
                     className="cover morph flex h-full min-h-40 flex-col sm:min-h-48 overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
                   >
-                    <CoverArt deckId={deck.id} />
+                    <CoverArt picture={pictureOf(deck)} />
                     <p className="text-sm">{formatDate(deck.study_date)}</p>
                     <h2 className="title w-fit text-2xl leading-snug [overflow-wrap:anywhere]">
                       {/* The link covers the whole box. */}

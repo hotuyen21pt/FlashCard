@@ -2,7 +2,7 @@ import uuid
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
 from .scheduler import Rating
 
@@ -27,11 +27,17 @@ CardText = Annotated[
 ]
 
 
+# Keep in step with COLORS and PICTURES in frontend/src/lib/accent.ts.
+CoverChoice = Annotated[int, Field(ge=0, le=5)] | None
+
+
 class DeckIn(BaseModel):
     title: Title = None
     study_date: date
     front_lang: Lang = "en-US"
     back_lang: Lang = "vi-VN"
+    color: CoverChoice = None
+    picture: CoverChoice = None
 
 
 class CardIn(BaseModel):
@@ -39,8 +45,15 @@ class CardIn(BaseModel):
     back: CardText
 
 
+class NewCardIn(CardIn):
+    # Chosen by the browser, so that sending the same card twice adds it once.
+    id: uuid.UUID | None = None
+
+
 class ReviewIn(BaseModel):
     rating: Rating
+    # Sending the same review twice counts it once.
+    id: uuid.UUID | None = None
 
 
 class CardOut(BaseModel):
@@ -60,6 +73,8 @@ class DeckOut(BaseModel):
     study_date: date
     front_lang: str
     back_lang: str
+    color: int | None
+    picture: int | None
     card_count: int
     due_count: int
 

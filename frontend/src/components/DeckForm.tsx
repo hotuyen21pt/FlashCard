@@ -1,6 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
+import { accent, COLORS, colorOf, PICTURES, pictureOf, type Cover } from '../lib/accent'
 import { errorText, type DeckFields } from '../lib/api'
 import { deckName, localToday } from '../lib/format'
+import { CoverArt } from './CoverArt'
 import { Icon } from './Icon'
 import { LanguageSelect } from './LanguageSelect'
 
@@ -9,8 +11,10 @@ const QUICK_DATES: [string, number][] = [
   ['Ngày mai', 1],
 ]
 
+const random = (choices: unknown[]) => Math.floor(Math.random() * choices.length)
+
 interface Props {
-  deck?: DeckFields
+  deck?: DeckFields & Cover
   submitLabel: string
   onSubmit(deck: DeckFields): Promise<void>
   onCancel(): void
@@ -21,6 +25,8 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
   const [date, setDate] = useState(deck?.study_date ?? localToday())
   const [frontLang, setFrontLang] = useState(deck?.front_lang ?? 'en-US')
   const [backLang, setBackLang] = useState(deck?.back_lang ?? 'vi-VN')
+  const [color, setColor] = useState(() => (deck ? colorOf(deck) : random(COLORS)))
+  const [picture, setPicture] = useState(() => (deck ? pictureOf(deck) : random(PICTURES)))
   const [error, setError] = useState('')
   const dateId = useId()
   const [busy, setBusy] = useState(false)
@@ -35,6 +41,8 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
         study_date: date,
         front_lang: frontLang,
         back_lang: backLang,
+        color,
+        picture,
       })
     } catch (e) {
       setError(errorText(e))
@@ -99,6 +107,44 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
             <Icon name="swap" />
           </button>
           <LanguageSelect label="Mặt sau" value={backLang} onChange={setBackLang} />
+        </div>
+      </fieldset>
+      <fieldset style={accent(COLORS[color][1])}>
+        <legend className="label">Bìa bộ thẻ</legend>
+        <div className="flex justify-between gap-1">
+          {COLORS.map(([name, value], i) => (
+            <label key={name} title={name} className="swatch" style={accent(value)}>
+              <input
+                type="radio"
+                name={`${dateId}color`}
+                className="sr-only"
+                aria-label={`Màu ${name}`}
+                checked={color === i}
+                onChange={() => setColor(i)}
+              />
+              {color === i && <Icon name="check" />}
+            </label>
+          ))}
+        </div>
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
+          {PICTURES.map((name, i) => (
+            <label key={name} title={name} className="cover picture-choice">
+              <CoverArt picture={i} />
+              <input
+                type="radio"
+                name={`${dateId}picture`}
+                className="sr-only"
+                aria-label={`Hình ${name}`}
+                checked={picture === i}
+                onChange={() => setPicture(i)}
+              />
+              {picture === i && (
+                <span className="grid size-7 place-items-center rounded-full bg-white text-[#111111]">
+                  <Icon name="check" />
+                </span>
+              )}
+            </label>
+          ))}
         </div>
       </fieldset>
       {error && (
