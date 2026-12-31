@@ -66,7 +66,7 @@ export function ImportForm(props: {
           ))}
         </ul>
       )}
-      <div className="mt-5 flex justify-end gap-2.5">
+      <div className="form-actions mt-5 flex justify-end gap-2.5">
         <button type="button" className="btn" onClick={props.onCancel}>
           Hủy
         </button>

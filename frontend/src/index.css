@@ -352,8 +352,42 @@
 
   /* Popups: a sheet from the bottom on phones, a centred card elsewhere. */
   .dialog {
-    @apply fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-xl bg-paper text-ink shadow-[0_24px_60px_rgb(31_42_68/.35)] sm:m-auto sm:rounded-xl;
+    @apply fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none flex-col overflow-hidden rounded-t-xl bg-paper text-ink shadow-[0_24px_60px_rgb(31_42_68/.35)] sm:m-auto sm:rounded-xl;
     animation: dialog-in 0.32s var(--ease-settle);
+  }
+  .dialog[open] {
+    @apply flex;
+  }
+  /* Only this part scrolls: the title and the button to close stay. */
+  .dialog-body {
+    @apply min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+  /* The buttons of a form stay as well, with nothing showing under them. */
+  .form-actions {
+    @apply sticky bottom-0 z-1 -mx-4 border-t border-line bg-paper px-4 py-2.5 sm:-mx-6 sm:px-6 sm:py-4;
+  }
+  .composer .form-actions {
+    @apply mx-0 p-3;
+  }
+  .dialog-body:has(.form-actions) {
+    padding-bottom: 0;
+  }
+  @media (width >= 40rem) {
+    .dialog-body:not(:has(.form-actions)),
+    .dialog-body:has(.composer) {
+      padding-bottom: 1.5rem;
+    }
+  }
+  /* A popup to write in starts at the top on phones, so the keyboard does not move it. */
+  @media (width < 40rem) {
+    .dialog:has(textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+      --gap: max(0.5rem, env(safe-area-inset-top));
+      @apply mx-2 mb-auto w-auto rounded-xl;
+      inset: calc(var(--view-top, 0px) + var(--gap)) 0 auto;
+      margin-top: 0;
+      max-height: calc(var(--view-height, 100dvh) - var(--gap) - 0.5rem);
+    }
   }
   .dialog::backdrop {
     background: rgb(31 42 68 / 0.5);
@@ -402,7 +436,7 @@
   /* On phones the popup is the panel. */
   @media (width < 40rem) {
     .dialog .composer {
-      @apply -mx-4 -mt-4 rounded-none border-0 shadow-none;
+      @apply -mx-4 -mt-4 overflow-visible rounded-none border-0 shadow-none;
     }
   }
   .side {

@@ -4,6 +4,38 @@ import { Icon, type IconName } from './Icon'
 
 const CLOSE_MS = 180
 
+/** Keeps the popup in the part of the screen that the keyboard leaves free, and the page
+ * behind it in its place. */
+function holdStill(dialog: HTMLDialogElement) {
+  const view = window.visualViewport
+  function follow() {
+    // Zoomed in, the user moves around in the popup.
+    if (!view || view.scale > 1.01) return
+    dialog.style.setProperty('--view-top', `${view.offsetTop}px`)
+    dialog.style.setProperty('--view-height', `${view.height}px`)
+  }
+  // An iPhone moves the page when a finger drags something that cannot scroll itself.
+  function drag(event: TouchEvent) {
+    if (event.touches.length > 1 || (view && view.scale > 1.01)) return
+    let at = event.target as Element | null
+    if (at?.matches('input[type=range]')) return
+    for (; at && at !== dialog; at = at.parentElement) {
+      const scrolls = /auto|scroll/.test(getComputedStyle(at).overflowY)
+      if (scrolls && at.scrollHeight > at.clientHeight) return
+    }
+    if (event.cancelable) event.preventDefault()
+  }
+  follow()
+  view?.addEventListener('resize', follow)
+  view?.addEventListener('scroll', follow)
+  dialog.addEventListener('touchmove', drag, { passive: false })
+  return () => {
+    view?.removeEventListener('resize', follow)
+    view?.removeEventListener('scroll', follow)
+    dialog.removeEventListener('touchmove', drag)
+  }
+}
+
 interface Props {
   title: string
   icon: IconName
@@ -22,6 +54,8 @@ export function Dialog({ title, icon, wide, danger, onClose, children }: Props) 
     const dialog = ref.current!
     if (!dialog.open) dialog.showModal()
   }, [])
+
+  useEffect(() => holdStill(ref.current!), [])
 
   function close() {
     if (closing.current) return
@@ -42,15 +76,13 @@ export function Dialog({ title, icon, wide, danger, onClose, children }: Props) 
       }}
       onClose={onClose}
     >
-      <div className="cover flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
+      <div className="cover flex shrink-0 items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-accent shadow-md">
           <Icon name={icon} />
         </span>
         <h2 className="title mr-10 text-xl sm:text-2xl">{title}</h2>
       </div>
-      <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:p-6">
-        {children(close)}
-      </div>
+      <div className="dialog-body">{children(close)}</div>
       {/* Last in the DOM, so that opening the popup focuses the first field. */}
       <button
         type="button"

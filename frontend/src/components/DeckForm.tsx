@@ -152,7 +152,7 @@ export function DeckForm({ deck, submitLabel, onSubmit, onCancel }: Props) {
           {error}
         </p>
       )}
-      <div className="grid grid-cols-[1fr_2fr] gap-3 pt-1">
+      <div className="form-actions grid grid-cols-[1fr_2fr] gap-3">
         <button type="button" className="btn btn-plain min-h-12" onClick={onCancel}>
           Hủy
         </button>

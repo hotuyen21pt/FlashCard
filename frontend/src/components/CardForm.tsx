@@ -275,7 +275,7 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
             onRemove={() => setFound(null)}
           />
         )}
-        <div className="order-5 border-t border-line p-3 @lg:col-span-2">
+        <div className="form-actions order-5 @lg:col-span-2">
           {error && (
             <p role="alert" className="mb-3 text-sm text-red">
               {error}
