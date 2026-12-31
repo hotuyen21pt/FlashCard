@@ -11,6 +11,7 @@ import { Menu, type MenuItem } from '../components/Menu'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { QuizCard } from '../components/QuizCard'
 import { SpeakCard } from '../components/SpeakCard'
+import { ReminderOffer } from '../components/Reminders'
 import { Result } from '../components/Result'
 import { Scenery } from '../components/Scenery'
 import { Skeleton } from '../components/Skeleton'
@@ -509,6 +510,7 @@ export function Study() {
                   Hoàn tác lần chấm cuối
                 </button>
               )}
+              {Object.keys(tally).length > 0 && <ReminderOffer />}
               <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 {queue.length > 0 && (
                   <button

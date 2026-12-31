@@ -13,10 +13,10 @@ npm install
 npm run dev                    # http://localhost:5173
 ```
 
-Ứng dụng không yêu cầu đăng nhập. Tất cả người truy cập cùng xem và sửa chung dữ liệu thẻ. Trên máy local mới, migration sẽ chạy khi Postgres được tạo lần đầu. Nếu đang dùng volume Docker cũ, áp dụng `supabase/migrations/0002_remove_auth.sql` một lần:
+Trên máy, `dev/fake_auth.py` thay cho dịch vụ đăng nhập của Supabase: email nào cũng được, mật khẩu từ 8 ký tự. Migration tự chạy khi Postgres được tạo lần đầu. Nếu đang dùng volume Docker cũ, tự chạy những file chưa chạy, ví dụ:
 
 ```sh
-docker compose exec -T db psql -U postgres -d postgres < supabase/migrations/0002_remove_auth.sql
+docker compose exec -T db psql -U postgres -d postgres < supabase/migrations/0006_accounts_and_reminders.sql
 ```
 
 Mạng có kiểm tra TLS (ví dụ Cloudflare WARP) có thể báo lỗi chứng chỉ:
@@ -33,11 +33,29 @@ docker compose exec api pytest
 ## Đưa lên mạng
 
 1. Tạo project trên Supabase. Mở **SQL Editor** và chạy lần lượt các file trong `supabase/migrations`. Với project đã có từ trước, chỉ chạy những file chưa chạy, và chạy **trước** khi deploy bản mới.
-2. Đưa mã nguồn lên GitHub rồi import vào Vercel, giữ thư mục gốc của repo làm Root Directory.
-3. Khai báo `DATABASE_URL` trong `.env.example` trên Vercel, dùng connection string Supabase **Transaction pooler** (port `6543`). Biến này là bí mật.
-4. Sau khi deploy, mở `/api/health`. Kết quả đúng là `{"status":"ok"}`.
+2. Trong Supabase, mở **Authentication**:
+   - **Sign In / Providers > Email**: tắt **Confirm email**. Supabase chỉ gửi mail cho thành viên của project khi chưa cài dịch vụ gửi mail riêng, nên để bật thì người khác không đăng ký được.
+   - **URL Configuration**: đặt **Site URL** là địa chỉ của app, thêm cùng địa chỉ đó kèm `/**` vào **Redirect URLs**.
+   - **Sign In / Providers > Google** (không bắt buộc): bật và điền Client ID, Client Secret lấy ở Google Cloud. Nút Google chỉ hiện khi phần này đã bật.
+   - **Project Settings > JWT Keys**: khóa đang dùng phải là loại ECC (ES256) hoặc RSA (RS256). API từ chối khóa cũ HS256.
+3. Đưa mã nguồn lên GitHub rồi import vào Vercel, giữ thư mục gốc của repo làm Root Directory.
+4. Khai báo trên Vercel các biến trong `.env.example`. `DATABASE_URL` dùng connection string Supabase **Transaction pooler** (port `6543`) và là bí mật. Thiếu biến đăng nhập thì build dừng, bản đang chạy vẫn giữ nguyên.
+5. Sau khi deploy, mở `/api/health`. Kết quả đúng là `{"status":"ok"}`.
+6. Thẻ có từ trước khi có đăng nhập thì chưa thuộc về ai và không hiện ra. Đăng ký tài khoản của bạn trong app, rồi chạy `supabase/claim_old_decks.sql` với email đó.
 
-Không có đăng nhập hoặc phân quyền: bất kỳ ai truy cập website đều có thể xem, thêm, sửa và xóa toàn bộ dữ liệu chung. Không dùng cho dữ liệu riêng tư.
+## Tài khoản
+
+Supabase Auth giữ mật khẩu và cấp token, API kiểm tra token ở mỗi yêu cầu (`backend/app/auth.py`) và chỉ trả về dữ liệu của người đó. Trình duyệt không đọc thẳng bảng nào: RLS bật và không có policy. Đăng xuất thì thẻ và tiến độ trên máy được xóa, còn giao diện và âm lượng thì giữ (`frontend/src/lib/account.ts`).
+
+Chưa có "quên mật khẩu", vì cần dịch vụ gửi mail (Supabase > Authentication > SMTP).
+
+## Nhắc ôn
+
+- Lịch trong ngày: từ mới hoặc từ vừa quên được hỏi lại sau 20 phút, rồi sau 8 tiếng (`RECALLS` trong `backend/app/scheduler.py`). Hai lần này không làm thay đổi ngày ôn tiếp theo. Xem lại quá sớm thì tính giờ lại từ đầu.
+- Bộ hẹn giờ `pg_cron` của Supabase gọi `/api/push/tick` 5 phút một lần khi có máy bật nhắc ôn. `backend/app/push.py` quyết định ai được nhắc: tối đa 3 lần mỗi ngày, trong khung giờ người dùng chọn, các thẻ cùng buổi gộp thành một thông báo.
+- Khóa của bộ hẹn giờ và khóa gửi thông báo nằm trong bảng `app_secrets`, tự được tạo, chỉ API đọc được. Đừng xóa bảng này: mất khóa thì mọi máy phải bật lại nhắc ôn.
+- Đổi địa chỉ của app thì sửa địa chỉ trong `0006_accounts_and_reminders.sql` rồi chạy lại file đó.
+- iPhone cần iOS 16.4 trở lên và phải mở app từ màn hình chính.
 
 ## Cấu trúc
 

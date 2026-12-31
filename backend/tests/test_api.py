@@ -2,47 +2,35 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.db import get_engine
-from app.main import app, today
-
-client = TestClient(app)
+from app.main import today
 
 
-@pytest.fixture(autouse=True)
-def created_decks():
-    deck_ids = []
-    yield deck_ids
-    with get_engine().begin() as conn:
-        conn.execute(text("delete from decks where id = any(:ids)"), {"ids": deck_ids})
-
-
-def new_deck(created_decks, **fields):
+def new_deck(client, **fields):
     body = {"study_date": "2026-12-29"} | fields
     res = client.post("/api/decks", json=body)
     assert res.status_code == 201, res.text
-    created_decks.append(res.json()["id"])
     return res.json()
 
 
-def new_card(deck, front="hello", back="xin chào"):
+def new_card(client, deck, front="hello", back="xin chào"):
     url = f"/api/decks/{deck['id']}/cards"
     res = client.post(url, json={"front": front, "back": back})
     assert res.status_code == 201, res.text
     return res.json()
 
 
-def test_title_is_optional(created_decks):
-    assert new_deck(created_decks)["title"] is None
-    assert new_deck(created_decks, title="   ")["title"] is None
-    assert new_deck(created_decks, title=" Từ vựng ")["title"] == "Từ vựng"
+def test_title_is_optional(client):
+    assert new_deck(client)["title"] is None
+    assert new_deck(client, title="   ")["title"] is None
+    assert new_deck(client, title=" Từ vựng ")["title"] == "Từ vựng"
 
 
-def test_card_lifecycle(created_decks):
-    deck = new_deck(created_decks)
-    card = new_card(deck)
+def test_card_lifecycle(client):
+    deck = new_deck(client)
+    card = new_card(client, deck)
     url = f"/api/cards/{card['id']}"
     res = client.put(url, json={"front": "hi", "back": "chào"})
     assert res.json()["front"] == "hi"
@@ -52,9 +40,9 @@ def test_card_lifecycle(created_decks):
     assert client.get(f"/api/decks/{deck['id']}").json()["cards"] == []
 
 
-def test_review_moves_the_due_date(created_decks):
-    deck = new_deck(created_decks)
-    card = new_card(deck)
+def test_review_moves_the_due_date(client):
+    deck = new_deck(client)
+    card = new_card(client, deck)
     url = f"/api/cards/{card['id']}/review"
     res = client.post(url, json={"rating": "good"}).json()
     assert res["due_on"] == str(today() + timedelta(days=1))
@@ -62,24 +50,24 @@ def test_review_moves_the_due_date(created_decks):
     assert (listed[0]["card_count"], listed[0]["due_count"]) == (1, 0)
 
 
-def test_deleting_a_deck_removes_its_cards(created_decks):
-    deck = new_deck(created_decks)
-    card = new_card(deck)
+def test_deleting_a_deck_removes_its_cards(client):
+    deck = new_deck(client)
+    card = new_card(client, deck)
     assert client.delete(f"/api/decks/{deck['id']}").status_code == 204
     res = client.delete(f"/api/cards/{card['id']}")
     assert res.status_code == 404
 
 
 @pytest.mark.parametrize("front", ["", "   ", "x" * 2001, "a\x00b"])
-def test_invalid_card_text(created_decks, front):
-    deck = new_deck(created_decks)
+def test_invalid_card_text(client, front):
+    deck = new_deck(client)
     url = f"/api/decks/{deck['id']}/cards"
     res = client.post(url, json={"front": front, "back": "b"})
     assert res.status_code == 422
 
 
-def test_sending_twice_counts_once(created_decks):
-    deck, other = new_deck(created_decks), new_deck(created_decks)
+def test_sending_twice_counts_once(client):
+    deck, other = new_deck(client), new_deck(client)
     url = f"/api/decks/{deck['id']}/cards"
     body = {"id": str(uuid.uuid4()), "front": "a", "back": "b"}
     assert client.post(url, json=body).status_code == 201
@@ -89,13 +77,14 @@ def test_sending_twice_counts_once(created_decks):
     assert res.status_code == 409
 
     review = f"/api/cards/{body['id']}/review"
-    first, second = ({"id": str(uuid.uuid4()), "rating": "good"} for _ in range(2))
+    first = {"id": str(uuid.uuid4()), "rating": "good"}
+    second = {"id": str(uuid.uuid4()), "rating": "again"}
     due = [client.post(review, json=r).json()["due_on"] for r in (first, first, second)]
-    assert due == [str(today() + timedelta(days=n)) for n in (1, 1, 3)]
+    assert due == [str(today() + timedelta(days=n)) for n in (1, 1, 0)]
 
 
-def test_cover_choice(created_decks):
-    deck = new_deck(created_decks, color=2, picture=5)
+def test_cover_choice(client):
+    deck = new_deck(client, color=2, picture=5)
     assert (deck["color"], deck["picture"]) == (2, 5)
     url = f"/api/decks/{deck['id']}"
     # An older version of the app leaves the cover out. That must not reset it.
@@ -105,9 +94,9 @@ def test_cover_choice(created_decks):
     assert client.put(url, json=bad).status_code == 422
 
 
-def test_library_has_every_deck_with_its_cards(created_decks):
-    full, empty = new_deck(created_decks), new_deck(created_decks)
-    card = new_card(full)
+def test_library_has_every_deck_with_its_cards(client):
+    full, empty = new_deck(client), new_deck(client)
+    card = new_card(client, full)
     found = {deck["id"]: deck for deck in client.get("/api/library").json()}
     assert [c["id"] for c in found[full["id"]]["cards"]] == [card["id"]]
     assert found[full["id"]]["due_count"] == 1
@@ -135,24 +124,20 @@ PROGRESS = {
 
 @pytest.fixture
 def device():
-    device_id = str(uuid.uuid4())
-    yield device_id
-    with get_engine().begin() as conn:
-        query = text("delete from progress where device_id = :id")
-        conn.execute(query, {"id": device_id})
+    return str(uuid.uuid4())
 
 
-def saved_progress(device):
+def saved_progress(client, device):
     rows = client.get("/api/progress").json()
     return [row["data"] for row in rows if row["device_id"] == device]
 
 
-def test_progress_is_kept_for_each_device(device):
+def test_progress_is_kept_for_each_device(client, device):
     url = f"/api/progress/{device}"
     assert client.put(url, json=PROGRESS).status_code == 204
-    assert saved_progress(device) == [PROGRESS]
+    assert saved_progress(client, device) == [PROGRESS]
     assert client.put(url, json=PROGRESS | {"right": 20}).status_code == 204
-    assert saved_progress(device) == [PROGRESS | {"right": 20}]
+    assert saved_progress(client, device) == [PROGRESS | {"right": 20}]
 
 
 @pytest.mark.parametrize(
@@ -165,13 +150,13 @@ def test_progress_is_kept_for_each_device(device):
         {"tree_last": "x"},
     ],
 )
-def test_bad_progress_is_refused(device, bad):
+def test_bad_progress_is_refused(client, device, bad):
     url = f"/api/progress/{device}"
     assert client.put(url, json=PROGRESS | bad).status_code == 422
-    assert saved_progress(device) == []
+    assert saved_progress(client, device) == []
 
 
-def test_missing_table_does_not_break_the_rest(created_decks, device):
+def test_missing_table_does_not_break_the_rest(client, device):
     rename = "alter table {} rename to {}"
     with get_engine().begin() as conn:
         conn.execute(text(rename.format("progress", "progress_away")))
@@ -179,7 +164,7 @@ def test_missing_table_does_not_break_the_rest(created_decks, device):
         assert client.get("/api/progress").status_code == 503
         url = f"/api/progress/{device}"
         assert client.put(url, json=PROGRESS).status_code == 503
-        assert new_deck(created_decks)["id"]
+        assert new_deck(client)["id"]
         assert client.get("/api/library").status_code == 200
     finally:
         with get_engine().begin() as conn:
@@ -200,8 +185,8 @@ ENTRY = {
 }
 
 
-def test_dictionary_entry_is_kept(created_decks):
-    deck = new_deck(created_decks)
+def test_dictionary_entry_is_kept(client):
+    deck = new_deck(client)
     url = f"/api/decks/{deck['id']}/cards"
     body = {"front": "borrow", "back": "mượn"}
     card = client.post(url, json=body | {"entry": ENTRY}).json()
@@ -228,15 +213,15 @@ def test_dictionary_entry_is_kept(created_decks):
         {"senses": [ENTRY["senses"][0] | {"synonyms": ["a"] * 7}]},
     ],
 )
-def test_bad_dictionary_entry_is_refused(created_decks, change):
-    deck = new_deck(created_decks)
+def test_bad_dictionary_entry_is_refused(client, change):
+    deck = new_deck(client)
     body = {"front": "borrow", "back": "mượn", "entry": ENTRY | change}
     res = client.post(f"/api/decks/{deck['id']}/cards", json=body)
     assert res.status_code == 422
 
 
-def test_largest_dictionary_entry_fits(created_decks):
-    deck = new_deck(created_decks)
+def test_largest_dictionary_entry_fits(client):
+    deck = new_deck(client)
     sense = {
         "kind": "字" * 40,
         "meaning": "字" * 500,
@@ -249,7 +234,7 @@ def test_largest_dictionary_entry_fits(created_decks):
     assert res.status_code == 201
 
 
-def test_shelf_and_goal_are_kept(device):
+def test_shelf_and_goal_are_kept(client, device):
     url = f"/api/progress/{device}"
     ids = [str(uuid.uuid4()) for _ in range(2)]
     extra = {
@@ -257,7 +242,7 @@ def test_shelf_and_goal_are_kept(device):
         "goal": {"cards": 30, "at": 1_798_000_000_000},
     }
     assert client.put(url, json=PROGRESS | extra).status_code == 204
-    assert saved_progress(device) == [PROGRESS | extra]
+    assert saved_progress(client, device) == [PROGRESS | extra]
 
 
 @pytest.mark.parametrize(
@@ -269,12 +254,12 @@ def test_shelf_and_goal_are_kept(device):
         {"shelf": {"order": [str(uuid.UUID(int=1))] * 501, "pinned": [], "at": 1}},
     ],
 )
-def test_bad_shelf_or_goal_is_refused(device, bad):
+def test_bad_shelf_or_goal_is_refused(client, device, bad):
     assert client.put(f"/api/progress/{device}", json=PROGRESS | bad).status_code == 422
 
 
-def test_card_tells_its_interval(created_decks):
-    card = new_card(new_deck(created_decks))
+def test_card_tells_its_interval(client):
+    card = new_card(client, new_deck(client))
     assert card["interval_days"] == 0
     url = f"/api/cards/{card['id']}/review"
     assert client.post(url, json={"rating": "good"}).json()["interval_days"] == 1

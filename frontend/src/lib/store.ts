@@ -87,6 +87,16 @@ function savedKeys(prefix: string) {
   }
 }
 
+/** Cards become due while the app is open or closed. */
+function current(deck: DeckDetail): DeckDetail {
+  const now = Date.now()
+  const cards = deck.cards.map((card) => {
+    const recalled = !!card.recall_at && Date.parse(card.recall_at) <= now
+    return { ...card, is_due: card.due_on <= localToday() || recalled }
+  })
+  return { ...deck, ...summaryOf({ ...deck, cards }), cards }
+}
+
 function summaryOf({ cards, ...fields }: DeckDetail): Deck {
   return {
     ...fields,
@@ -99,9 +109,7 @@ const details = new Map<string, { deck: DeckDetail; at: number }>()
 for (const key of savedKeys(DECK_KEY)) {
   const deck = readSaved<DeckDetail>(key)
   if (!Array.isArray(deck?.cards)) continue
-  // Cards become due while the app is closed.
-  const cards = deck.cards.map((card) => ({ ...card, is_due: card.due_on <= localToday() }))
-  details.set(deck.id, { deck: { ...deck, ...summaryOf({ ...deck, cards }), cards }, at: 0 })
+  details.set(deck.id, { deck: current(deck), at: 0 })
 }
 
 let list = savedList()
@@ -155,7 +163,7 @@ export const knownDeck = (id: string) => details.get(id)?.deck ?? null
 export function freshDeck(id: string): DeckDetail | null {
   const found = details.get(id)
   const usable = found && (!isOnline() || Date.now() - found.at < FRESH_MS)
-  return usable ? found.deck : null
+  return usable ? current(found.deck) : null
 }
 
 /** False when the page can go on with its own copy; the app says elsewhere that it is offline. */
@@ -321,11 +329,11 @@ async function sendDraft({ id, deckId, text }: Draft) {
 }
 
 async function sendReview({ id, cardId, deckId, rating }: Review) {
-  const { due_on, is_due, interval_days } = await api.review(cardId, id, rating)
+  const { due_on, is_due, interval_days, recall_at } = await api.review(cardId, id, rating)
   const isLast = outbox.filter((item) => laneOf(item) === cardId).length === 1
   if (isLast) {
     patchCards(deckId, (cards) =>
-      cards.map((c) => (c.id === cardId ? { ...c, due_on, is_due, interval_days } : c)),
+      cards.map((c) => (c.id === cardId ? { ...c, due_on, is_due, interval_days, recall_at } : c)),
     )
   }
 }
@@ -349,6 +357,7 @@ export function saveReview(card: Card, rating: Rating) {
             ...c,
             due_on,
             is_due: again,
+            recall_at: null,
             interval_days: again ? 0 : Math.max(1, c.interval_days ?? 0),
           }
         : c,
@@ -367,15 +376,22 @@ export function releaseReview() {
   void sendOutbox()
 }
 
+/** Before signing out. Returns how many changes are still only on this device. */
+export async function sendWaiting() {
+  held = null
+  await sendOutbox()
+  return outbox.length
+}
+
 /** False when it was sent already. The card is as it was before the rating. */
 export function undoReview(id: string, card: Card) {
   const item = outbox.find((i) => i.id === id)
   if (held !== id || !item) return false
   held = null
   remove(item)
-  const { due_on, is_due, interval_days } = card
+  const { due_on, is_due, interval_days, recall_at } = card
   patchCards(card.deck_id, (cards) =>
-    cards.map((c) => (c.id === card.id ? { ...c, due_on, is_due, interval_days } : c)),
+    cards.map((c) => (c.id === card.id ? { ...c, due_on, is_due, interval_days, recall_at } : c)),
   )
   return true
 }

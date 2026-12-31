@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -7,13 +7,21 @@ import { BadgeNews } from './components/BadgeNews'
 import { OpeningBook } from './components/OpeningBook'
 import { PetCat } from './components/PetCat'
 import { SaveProblem } from './components/SaveProblem'
+import { useAccount } from './lib/account'
+import { keepReminders } from './lib/push'
 import { DeckPage } from './pages/DeckPage'
 import { Dictation } from './pages/Dictation'
 import { Home } from './pages/Home'
 import { Journey } from './pages/Journey'
+import { Login } from './pages/Login'
 import { Study } from './pages/Study'
 
 function Layout() {
+  const account = useAccount()
+  useEffect(() => {
+    if (account) keepReminders().catch(() => {})
+  }, [account])
+  if (!account) return <Login />
   return (
     <>
       <Outlet />

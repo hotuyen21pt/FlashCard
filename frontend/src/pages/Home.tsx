@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { AccountButton } from '../components/AccountButton'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
 import { Festive } from '../components/Festive'
@@ -126,13 +127,14 @@ export function Home() {
       <div className="mx-auto w-full max-w-6xl px-4 pt-2 sm:pt-5">
         <Scenery />
         <header className="mb-2 flex sm:mb-5 items-center gap-3">
-          <img src="/icon.svg" alt="" className="size-9 max-[25rem]:hidden" />
-          <h1 className="title text-2xl max-[22.5rem]:text-xl">Flashcard</h1>
+          <img src="/icon.svg" alt="" className="size-9 min-[24rem]:max-[28rem]:hidden" />
+          <h1 className="title text-2xl max-[24rem]:sr-only">Flashcard</h1>
           <div className="ml-auto flex max-[22.5rem]:-mr-2">
             <GoalRing />
             <SkinPicker />
             <MusicPlayer />
             <ThemeToggle />
+            <AccountButton />
           </div>
         </header>
 

@@ -1,3 +1,4 @@
+import { getToken, isSignedIn, renewToken } from './account'
 import type { WordEntry } from './dictionary'
 
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
@@ -16,6 +17,8 @@ export interface Card extends CardText {
   is_due: boolean
   /** Days between the last two times. Copies from older versions do not have it. */
   interval_days?: number
+  /** When a card learned today comes back for a short review. */
+  recall_at?: string | null
 }
 
 export interface DeckFields {
@@ -85,24 +88,53 @@ function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   return tracked
 }
 
+export interface PushDevice {
+  endpoint: string
+  p256dh: string
+  auth: string
+  from_hour: number
+  to_hour: number
+}
+
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
-  let response: Response
+  const token = await getToken().catch(() => null)
+  // What waits to be saved stays on the device until someone is signed in.
+  if (!token && path !== '/health') {
+    // Then the app tries again every few seconds.
+    if (isSignedIn()) setOnline(false)
+    throw new OfflineError('Hãy kiểm tra mạng hoặc đăng nhập lại.')
+  }
+  let response = await ask(method, path, body, token)
+  // The clock of this device may be wrong, so the token seemed good for longer.
+  if (response.status === 401) {
+    const renewed = await renewToken().catch(() => null)
+    if (renewed) response = await ask(method, path, body, renewed)
+  }
+  return read<T>(response)
+}
+
+async function ask(method: string, path: string, body: unknown, token: string | null) {
   try {
-    response = await fetch('/api' + path, {
+    const response = await fetch('/api' + path, {
       method,
       // Lets a change finish even if the page is closed right after it.
       keepalive: method !== 'GET',
       signal: AbortSignal.timeout(TIMEOUT_MS),
       headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
+    setOnline(true)
+    return response
   } catch {
     setOnline(false)
     throw new OfflineError('Không kết nối được máy chủ. Hãy kiểm tra mạng rồi thử lại.')
   }
-  setOnline(true)
+}
+
+async function read<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const detail = await response.json().then(
       (json) => json.detail,
@@ -133,6 +165,10 @@ export const api = {
   progress: () => send<unknown>('GET', '/progress'),
   saveProgress: (deviceId: string, progress: unknown) =>
     send<void>('PUT', `/progress/${deviceId}`, progress),
+  pushKey: () => send<{ key: string }>('GET', '/push/key'),
+  savePush: (device: PushDevice) => send<void>('PUT', '/push', device),
+  removePush: (endpoint: string) => send<void>('POST', '/push/remove', { endpoint }),
+  testPush: (endpoint: string) => send<void>('POST', '/push/test', { endpoint }),
   review: (cardId: string, id: string, rating: Rating) =>
     request<Card>('POST', `/cards/${cardId}/review`, { rating, id }),
 }

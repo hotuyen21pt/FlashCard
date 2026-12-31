@@ -1,9 +1,18 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
+from .push import is_public_key, is_push_service
 from .scheduler import Rating
 
 # Keep in step with LANGUAGES in frontend/src/lib/speech.ts.
@@ -139,6 +148,45 @@ class ProgressOut(BaseModel):
     data: dict
 
 
+def checked(test, message: str):
+    def check(value: str) -> str:
+        if not test(value):
+            raise ValueError(message)
+        return value
+
+    return AfterValidator(check)
+
+
+Endpoint = Annotated[
+    str,
+    StringConstraints(max_length=1000, pattern=r"^[\x21-\x7e]+$"),
+    checked(is_push_service, "not a push service"),
+]
+
+
+class PushTarget(BaseModel):
+    endpoint: Endpoint
+
+
+class PushDeviceIn(PushTarget):
+    """What the browser made for this app. Reminders come between the two hours."""
+
+    p256dh: Annotated[
+        str,
+        StringConstraints(pattern=r"^[A-Za-z0-9_-]{87}=?$"),
+        checked(is_public_key, "not a key"),
+    ]
+    auth: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{22}(==)?$")]
+    from_hour: Annotated[int, Field(ge=0, le=23)] = 7
+    to_hour: Annotated[int, Field(ge=1, le=24)] = 22
+
+    @model_validator(mode="after")
+    def in_order(self):
+        if self.from_hour >= self.to_hour:
+            raise ValueError("from_hour must be before to_hour")
+        return self
+
+
 class CardOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -149,6 +197,7 @@ class CardOut(BaseModel):
     due_on: date
     is_due: bool
     interval_days: int
+    recall_at: datetime | None
     entry: WordEntry | None
 
 
