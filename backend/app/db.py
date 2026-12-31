@@ -39,6 +39,7 @@ class Card(Base):
     ease: Mapped[float] = mapped_column(default=2.5)
     due_on: Mapped[date]
     last_review: Mapped[uuid.UUID | None]
+    entry: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 

@@ -184,3 +184,66 @@ def test_missing_table_does_not_break_the_rest(created_decks, device):
     finally:
         with get_engine().begin() as conn:
             conn.execute(text(rename.format("progress_away", "progress")))
+
+
+ENTRY = {
+    "word": "borrow",
+    "sounds": [{"region": "UK", "text": "/ˈbɒrəʊ/"}],
+    "senses": [
+        {
+            "kind": "động từ",
+            "meaning": "To receive for a time.",
+            "examples": ["Can I borrow a sheet of paper?"],
+            "synonyms": ["adopt", "use"],
+        }
+    ],
+}
+
+
+def test_dictionary_entry_is_kept(created_decks):
+    deck = new_deck(created_decks)
+    url = f"/api/decks/{deck['id']}/cards"
+    body = {"front": "borrow", "back": "mượn"}
+    card = client.post(url, json=body | {"entry": ENTRY}).json()
+    assert card["entry"] == ENTRY
+    card_url = f"/api/cards/{card['id']}"
+    # An older app sends no entry: it stays. Null takes it away.
+    assert client.put(card_url, json=body).json()["entry"] == ENTRY
+    review = client.post(f"{card_url}/review", json={"rating": "good"})
+    assert review.json()["entry"] == ENTRY
+    assert client.get("/api/library").status_code == 200
+    assert client.put(card_url, json=body | {"entry": None}).json()["entry"] is None
+    assert client.post(url, json=body).json()["entry"] is None
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"word": ""},
+        {"word": "a\x00"},
+        {"word": "a" * 101},
+        {"sounds": [{"region": "XX", "text": "a"}]},
+        {"senses": ENTRY["senses"] * 7},
+        {"senses": [ENTRY["senses"][0] | {"meaning": "a" * 501}]},
+        {"senses": [ENTRY["senses"][0] | {"synonyms": ["a"] * 7}]},
+    ],
+)
+def test_bad_dictionary_entry_is_refused(created_decks, change):
+    deck = new_deck(created_decks)
+    body = {"front": "borrow", "back": "mượn", "entry": ENTRY | change}
+    res = client.post(f"/api/decks/{deck['id']}/cards", json=body)
+    assert res.status_code == 422
+
+
+def test_largest_dictionary_entry_fits(created_decks):
+    deck = new_deck(created_decks)
+    sense = {
+        "kind": "字" * 40,
+        "meaning": "字" * 500,
+        "examples": ["字" * 300] * 2,
+        "synonyms": ["字" * 60] * 6,
+    }
+    entry = {"word": "字" * 100, "sounds": [], "senses": [sense] * 6}
+    body = {"front": "字", "back": "chữ", "entry": entry}
+    res = client.post(f"/api/decks/{deck['id']}/cards", json=body)
+    assert res.status_code == 201

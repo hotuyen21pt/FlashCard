@@ -11,11 +11,13 @@ import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon, type IconName } from '../components/Icon'
 import { Skeleton } from '../components/Skeleton'
+import { Sounds } from '../components/WordDetails'
 import { StudyOptions } from '../components/StudyOptions'
 import { useMedia } from '../lib/media'
 import { api, errorText, type Card } from '../lib/api'
 import { accentStyle, morphStyle, pictureOf } from '../lib/accent'
 import { deckName, formatDate } from '../lib/format'
+import { isAbout } from '../lib/dictionary'
 import { searchable } from '../lib/diff'
 import { canDictate, canSpeak, speak, stopSpeaking } from '../lib/speech'
 import {
@@ -259,6 +261,12 @@ export function DeckPage() {
                           className="whitespace-pre-wrap font-display text-lg font-bold"
                         >
                           {card.front}
+                          {isAbout(card.entry, card.front) && (
+                            <Sounds
+                              entry={card.entry}
+                              className="font-sans text-sm font-normal text-muted"
+                            />
+                          )}
                         </p>
                         <p
                           lang={deck.back_lang}

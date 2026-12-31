@@ -8,7 +8,9 @@ import {
 } from 'react'
 import type { Card, DeckFields, Rating } from '../lib/api'
 import { accent } from '../lib/accent'
+import { entryFor, isAbout, type WordEntry } from '../lib/dictionary'
 import { RATINGS } from '../lib/ratings'
+import { Sounds, WordDetails } from './WordDetails'
 
 export type Exit = 'next' | 'previous' | Rating
 
@@ -179,6 +181,8 @@ export function FlipCard(props: Props) {
     }
   }
 
+  const entry = entryFor(card.entry, card)
+  const wordLang = isAbout(entry, card.front) ? deck.front_lang : deck.back_lang
   const rating = RATINGS.find((r) => r.value === exit)
   // While this card is pulled away or leaves, the pile moves up to take its place.
   const pulled = Math.min(1, Math.max(0, -offset / PULL_DISTANCE))
@@ -236,13 +240,21 @@ export function FlipCard(props: Props) {
         >
           <div ref={tilt} className="tilt">
             <div className="flipper" style={{ transform: `rotateY(${flipped ? 180 : 0}deg)` }}>
-              <Face label="Mặt trước" text={card.front} lang={deck.front_lang} hidden={flipped} />
+              <Face
+                label="Mặt trước"
+                text={card.front}
+                lang={deck.front_lang}
+                hidden={flipped}
+                entry={entry}
+              />
               <Face
                 label="Mặt sau"
                 text={card.back}
                 lang={deck.back_lang}
                 hidden={!flipped}
                 isBack
+                entry={entry}
+                detailsLang={wordLang}
               />
             </div>
           </div>
@@ -266,9 +278,18 @@ function Face(props: {
   lang: string
   hidden: boolean
   isBack?: boolean
+  entry?: WordEntry | null
+  /** Only the side with the answer explains the word: on the other it would give it away. */
+  detailsLang?: string
 }) {
-  const size =
-    props.text.length > 160
+  const { entry, detailsLang } = props
+  const isWord = isAbout(entry, props.text)
+  const details = entry && detailsLang ? entry : null
+  const size = details
+    ? props.text.length > 60
+      ? 'text-xl'
+      : 'text-3xl'
+    : props.text.length > 160
       ? 'text-lg'
       : props.text.length > 50
         ? 'text-2xl'
@@ -287,15 +308,28 @@ function Face(props: {
         {props.label}
       </p>
       <div className="relative min-h-0 flex-1">
-        <div className="face-lines" />
+        {/* Lines behind small text make it hard to read. */}
+        {!details && <div className="face-lines" />}
         {/* A scroll container does not inherit touch-action from the card. */}
         <div className="relative flex h-full touch-pan-y overflow-y-auto p-6">
-          <p
-            lang={props.lang}
-            className={`animate-ink m-auto touch-pan-y whitespace-pre-wrap text-center font-display font-bold leading-tight [overflow-wrap:anywhere] ${size}`}
-          >
-            {props.text}
-          </p>
+          <div className={`m-auto touch-pan-y ${details ? 'w-full' : ''}`}>
+            {isWord && entry.senses[0]?.kind && !details && (
+              <p className="mb-2 text-center text-sm italic text-muted">{entry.senses[0].kind}</p>
+            )}
+            <p
+              lang={props.lang}
+              className={`animate-ink whitespace-pre-wrap text-center font-display font-bold leading-tight [overflow-wrap:anywhere] ${size}`}
+            >
+              {props.text}
+            </p>
+            {isWord && <Sounds entry={entry} className="mt-3 justify-center text-lg" />}
+            {details && (
+              <div className="mt-4 text-left">
+                <WordDetails entry={details} lang={detailsLang!} />
+                <p className="text-xs text-muted">Nguồn: Wiktionary (CC BY-SA)</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       <div className="glare" />

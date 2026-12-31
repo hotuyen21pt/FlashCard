@@ -89,6 +89,7 @@ def card_out(card: Card) -> CardOut:
         back=card.back,
         due_on=card.due_on,
         is_due=card.due_on <= today(),
+        entry=card.entry,
     )
 
 
@@ -189,9 +190,8 @@ def delete_deck(deck_id: uuid.UUID, db: Db) -> None:
 def create_card(deck_id: uuid.UUID, body: NewCardIn, db: Db) -> CardOut:
     get_deck_or_404(db, deck_id)
     card_id = body.id or uuid.uuid4()
-    card = Card(
-        id=card_id, deck_id=deck_id, due_on=today(), front=body.front, back=body.back
-    )
+    fields = body.model_dump(exclude={"id"})
+    card = Card(id=card_id, deck_id=deck_id, due_on=today(), **fields)
     db.add(card)
     try:
         db.commit()
@@ -207,7 +207,9 @@ def create_card(deck_id: uuid.UUID, body: NewCardIn, db: Db) -> CardOut:
 @router.put("/cards/{card_id}")
 def update_card(card_id: uuid.UUID, body: CardIn, db: Db) -> CardOut:
     card = get_card_or_404(db, card_id)
-    card.front, card.back = body.front, body.back
+    # Only what was sent: an older version of the app does not know about "entry".
+    for name, value in body.model_dump(exclude_unset=True).items():
+        setattr(card, name, value)
     db.commit()
     return card_out(card)
 

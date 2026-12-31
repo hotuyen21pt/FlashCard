@@ -70,6 +70,10 @@ Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. 
 - Chọn một cuốn sách thì nó bay khỏi kệ, xoay bìa ra rồi mở trang (`components/OpeningBook.tsx`). Chạm hoặc bấm phím để bỏ qua. Máy bật chế độ giảm chuyển động thì trang đổi ngay.
 - Con vật đồng hành (`components/PetCat.tsx`) có trên mọi trang; chọn con khác ở nút bảng màu, danh sách trong `lib/pets.ts`. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ngay bên dưới, hoặc xuống một mảng cỏ nhỏ của nó. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
 
+## Từ điển
+
+Nút Tra từ khi tạo hoặc sửa thẻ lấy phiên âm, nghĩa, ví dụ và từ đồng nghĩa từ [Free Dictionary API](https://freedictionaryapi.com), miễn phí và không cần key. Dữ liệu là của Wiktionary (CC BY-SA), nên app ghi nguồn ở nơi hiện nghĩa. Có tiếng Anh, Nhật, Hàn, Pháp, Đức, Việt; không có tiếng Trung. Trình duyệt gửi thẳng từ cần tra tới dịch vụ. Kết quả được lưu trong cột `cards.entry` (`supabase/migrations/0005_dictionary.sql`), nên học lúc mất mạng vẫn xem được. Mã nằm trong `frontend/src/lib/dictionary.ts` và `components/WordDetails.tsx`.
+
 ## Chép chính tả
 
 Trang `/dictation`: dán một đoạn văn, app đọc từng câu bằng giọng đọc của thiết bị, bạn chép lại và app chấm. Dấu câu và chữ hoa không tính lỗi. Đoạn văn lưu trong trình duyệt, không gửi lên máy chủ của app. Một số giọng đọc trực tuyến của trình duyệt có thể gửi chữ cần đọc tới hãng làm trình duyệt.

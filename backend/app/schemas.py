@@ -40,9 +40,44 @@ class DeckIn(BaseModel):
     picture: CoverChoice = None
 
 
+# ASVS 2.2.1: a dictionary answer comes through the browser, so it is checked like
+# anything else. Postgres refuses JSON with a zero byte.
+def short_text(max_length: int, min_length: int = 0):
+    return Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=min_length,
+            max_length=max_length,
+            pattern=r"^[^\x00]*$",
+        ),
+    ]
+
+
+class Pronunciation(BaseModel):
+    region: Literal["UK", "US", ""]
+    text: short_text(100, 1)
+
+
+class Sense(BaseModel):
+    kind: short_text(40)
+    meaning: short_text(500, 1)
+    examples: Annotated[list[short_text(300, 1)], Field(max_length=2)]
+    synonyms: Annotated[list[short_text(60, 1)], Field(max_length=6)]
+
+
+class WordEntry(BaseModel):
+    """From a dictionary. Kept in step with frontend/src/lib/dictionary.ts."""
+
+    word: short_text(100, 1)
+    sounds: Annotated[list[Pronunciation], Field(max_length=4)]
+    senses: Annotated[list[Sense], Field(max_length=6)]
+
+
 class CardIn(BaseModel):
     front: CardText
     back: CardText
+    entry: WordEntry | None = None
 
 
 class NewCardIn(CardIn):
@@ -96,6 +131,7 @@ class CardOut(BaseModel):
     back: str
     due_on: date
     is_due: bool
+    entry: WordEntry | None
 
 
 class DeckOut(BaseModel):

@@ -1,5 +1,14 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react'
 import { errorText, type CardText, type DeckFields } from '../lib/api'
+import { canLookUp, entryFor, lookUp, lookUpBase, type Found, type Sense } from '../lib/dictionary'
 import { canDictate, canSpeak, dictate, speak, stopSpeaking } from '../lib/speech'
 import {
   canTranslate,
@@ -10,6 +19,7 @@ import {
 } from '../lib/translate'
 import { Icon } from './Icon'
 import { LanguageSelect } from './LanguageSelect'
+import { WordPicker } from './WordDetails'
 
 type SideName = keyof Languages
 
@@ -36,6 +46,12 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
     () => setLanguages(readLanguages(deck)),
     [deck.id, deck.front_lang, deck.back_lang], // The deck can be edited while this form is open.
   )
+  const [found, setFound] = useState<Found | null>(
+    card?.entry ? { entry: card.entry, base: null } : null,
+  )
+  const [lookingUp, setLookingUp] = useState(false)
+  // Hidden while the word is different, and back when the user undoes that.
+  const entry = entryFor(found?.entry, { front, back })
   const form = useRef<HTMLFormElement>(null)
   const latest = useRef({ front, back })
   useEffect(() => {
@@ -82,6 +98,55 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
     }
   }
 
+  // The dictionary explains the foreign word, wherever it is written.
+  const wordSide: SideName =
+    languages.front.startsWith('vi') && !languages.back.startsWith('vi') ? 'back' : 'front'
+  const meaningSide: SideName = wordSide === 'front' ? 'back' : 'front'
+
+  async function search(find: () => Promise<Found>) {
+    const { [wordSide]: word } = latest.current
+    setLookingUp(true)
+    setError('')
+    try {
+      const result = await find()
+      // The user may have gone on to another word.
+      if (latest.current[wordSide] !== word) return
+      setFound(result)
+      // On a computer the form may be at the bottom of the screen.
+      requestAnimationFrame(() =>
+        form.current?.querySelector('.word-picker')?.scrollIntoView({ block: 'nearest' }),
+      )
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setLookingUp(false)
+    }
+  }
+
+  /** The main meaning of the card. It also fills the other side while that is empty. */
+  async function pick(sense: Sense) {
+    if (!found) return
+    const senses = [sense, ...found.entry.senses.filter((s) => s !== sense)]
+    setFound({ ...found, entry: { ...found.entry, senses } })
+    if (!(meaningSide === 'back' ? backEmpty : frontEmpty)) return
+    const before = latest.current
+    const fill = (result: string) => {
+      if (latest.current.front !== before.front || latest.current.back !== before.back) return
+      ;(meaningSide === 'back' ? setBack : setFront)(result)
+      setGenerated({ side: meaningSide, text: result })
+    }
+    setError('')
+    if (!canTranslate('en-US', languages[meaningSide])) return fill(sense.meaning)
+    setTranslating(true)
+    try {
+      fill(await translate(sense.meaning, 'en-US', languages[meaningSide]))
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      setTranslating(false)
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault()
     if (busy) return
@@ -92,11 +157,12 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
     setBusy(true)
     setError('')
     try {
-      await onSubmit({ front: front.trim(), back: back.trim() })
+      await onSubmit({ front: front.trim(), back: back.trim(), entry })
       if (!card) {
         setFront('')
         setBack('')
         setGenerated(null)
+        setFound(null)
         setAdded((count) => count + 1)
         form.current?.querySelector('textarea')?.focus()
       }
@@ -106,6 +172,23 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
       setBusy(false)
     }
   }
+
+  const lookUpButton = (side: SideName) =>
+    side === wordSide && canLookUp(languages[side]) ? (
+      <button
+        type="button"
+        className="btn btn-plain rounded-full px-2.5"
+        title="Xem phiên âm, nghĩa, ví dụ và từ đồng nghĩa"
+        aria-busy={lookingUp}
+        disabled={!(side === 'front' ? front : back).trim() || lookingUp}
+        onClick={() => search(() => lookUp(latest.current[side], languages[side]))}
+      >
+        <span className={lookingUp ? 'animate-pulse' : ''}>
+          <Icon name="book" />
+        </span>
+        Tra từ
+      </button>
+    ) : null
 
   return (
     <form ref={form} onSubmit={submit} className="@container">
@@ -118,6 +201,7 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
           value={front}
           onChange={setFront}
           onError={setError}
+          lookUp={lookUpButton('front')}
         />
         <Side
           className="order-3 @lg:order-2 @lg:border-l @lg:border-line"
@@ -126,6 +210,7 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
           value={back}
           onChange={setBack}
           onError={setError}
+          lookUp={lookUpButton('back')}
         />
         <div
           role="group"
@@ -174,7 +259,23 @@ export function CardForm({ deck, card, submitLabel, onSubmit, onCancel, onDelete
             Dịch
           </button>
         </div>
-        <div className="order-4 border-t border-line p-3 @lg:col-span-2">
+        {entry && (
+          <WordPicker
+            entry={entry}
+            lang={languages[wordSide]}
+            base={found!.base}
+            busy={translating || lookingUp}
+            hint={
+              (meaningSide === 'back' ? backEmpty : frontEmpty)
+                ? `Chạm vào một nghĩa để điền ${meaningSide === 'back' ? 'mặt sau' : 'mặt trước'}. Tất cả được lưu cùng thẻ.`
+                : 'Nghĩa đầu tiên là nghĩa chính. Chạm vào nghĩa khác để đổi.'
+            }
+            onPick={pick}
+            onBase={() => search(() => lookUpBase(found!, languages[wordSide]))}
+            onRemove={() => setFound(null)}
+          />
+        )}
+        <div className="order-5 border-t border-line p-3 @lg:col-span-2">
           {error && (
             <p role="alert" className="mb-3 text-sm text-red">
               {error}
@@ -229,9 +330,10 @@ interface SideProps {
   value: string
   onChange(update: (text: string) => string): void
   onError(message: string): void
+  lookUp: ReactNode
 }
 
-function Side({ className, label, lang, value, onChange, onError }: SideProps) {
+function Side({ className, label, lang, value, onChange, onError, lookUp }: SideProps) {
   const recognition = useRef<ReturnType<typeof dictate> | null>(null)
   const id = useId()
   const [listening, setListening] = useState(false)
@@ -290,6 +392,7 @@ function Side({ className, label, lang, value, onChange, onError }: SideProps) {
       {/* After the text in the DOM, so that Tab reaches the text first. */}
       <span className="absolute right-1 top-0.5 flex items-center text-sm">
         {listening && <span className="text-red">Đang nghe</span>}
+        {!listening && lookUp}
         {canSpeak && (
           <button
             type="button"

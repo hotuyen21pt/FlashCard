@@ -1,8 +1,12 @@
+import type { WordEntry } from './dictionary'
+
 export type Rating = 'again' | 'hard' | 'good' | 'easy'
 
 export interface CardText {
   front: string
   back: string
+  /** Copies from before the dictionary do not have it. */
+  entry?: WordEntry | null
 }
 
 export interface Card extends CardText {
