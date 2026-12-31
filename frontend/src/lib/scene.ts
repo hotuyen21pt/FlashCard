@@ -1,9 +1,15 @@
 /** The movement of everything that comes from the bookcase. */
-const EASE = 'cubic-bezier(0.45, 0.2, 0.2, 1)'
+export const EASE = 'cubic-bezier(0.45, 0.2, 0.2, 1)'
 
 export interface Scene {
   /** Resolves when the movement is over. */
-  animate(el: Element, frames: Keyframe[], duration: number, delay?: number): Promise<unknown>
+  animate(
+    el: Element,
+    frames: Keyframe[],
+    duration: number,
+    delay?: number,
+    easing?: string,
+  ): Promise<unknown>
   /** False once the page has taken the scene away. */
   live(): boolean
 }
@@ -25,8 +31,8 @@ export function playScene(run: (scene: Scene) => Promise<void>) {
   addEventListener('pointerdown', skip, true)
   addEventListener('keydown', skip, true)
   run({
-    animate(el, frames, duration, delay = 0) {
-      const animation = el.animate(frames, { duration, delay, easing: EASE, fill: 'both' })
+    animate(el, frames, duration, delay = 0, easing = EASE) {
+      const animation = el.animate(frames, { duration, delay, easing, fill: 'both' })
       running.push(animation)
       if (hurry) animation.finish()
       return animation.finished

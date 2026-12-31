@@ -392,7 +392,31 @@
   }
   /* A ruled card with a red line on top, a little crooked. It is paper at night, too. */
   .wordmark-card {
-    @apply relative ml-[0.14em] inline-block rounded-[0.16em] px-[0.24em] pb-[0.2em] pt-[0.16em] font-display font-semibold italic text-[#7a4a12];
+    @apply ml-[0.14em] pb-[0.2em] pt-[0.16em] font-semibold italic;
+  }
+  .headline-number {
+    @apply mr-[0.06em] pb-[0.12em] pt-[0.1em] font-bold tabular-nums leading-none;
+  }
+  /* What there is to do today: a quiet beginning, and the number on a card. */
+  .headline {
+    @apply font-display;
+  }
+  .headline-lead {
+    @apply font-medium italic text-ink sm:mb-3 sm:block sm:text-[0.56em] dark:text-[#ecd6a6];
+  }
+  .headline-main {
+    @apply whitespace-nowrap;
+  }
+  .headline-rest {
+    @apply relative inline-block;
+  }
+  .headline-rest::after {
+    @apply absolute inset-x-0 bottom-[0.02em] h-[0.07em] rounded-[100%];
+    background: linear-gradient(90deg, #b9832b, #e9b949 45%, transparent);
+    content: '';
+  }
+  :is(.wordmark-card, .headline-number) {
+    @apply relative inline-block rounded-[0.16em] px-[0.24em] font-display text-[#7a4a12];
     background:
       linear-gradient(#c8434d 0 0) 0 0.2em / 100% 1px no-repeat,
       linear-gradient(rgb(47 102 176 / 0.28) 0 0) 0 calc(100% - 0.24em) / 100% 1px no-repeat,
@@ -988,6 +1012,7 @@
   .flight {
     @apply pointer-events-none fixed inset-0 z-50 overflow-hidden;
   }
+  .flying-place,
   .flying-book {
     @apply absolute left-0 top-0;
     transform-origin: 0 50%;
@@ -1077,11 +1102,16 @@
   [data-returned] .deck {
     animation: put-back 0.75s 0.45s var(--ease-settle);
   }
-  .notebook {
-    transition: opacity 0.12s;
-  }
   [data-opening] :is(.notebook, .pet) {
     opacity: 0;
+  }
+  /* Around the book one page fades out and the next one fades in. The scenery stays. */
+  [data-leaving] :is(.scenery ~ :not(.weather), .ground, .pet) {
+    opacity: 0;
+    transition: opacity 0.13s;
+  }
+  [data-opening] .scenery ~ :not(.weather) {
+    animation: fade-in 0.3s;
   }
   .spine-label {
     /* Above the dust. */

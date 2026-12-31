@@ -160,13 +160,7 @@ export function Home() {
           <>
             <div className="grid grid-cols-1 gap-x-10 gap-y-4 sm:gap-y-12 lg:grid-cols-[minmax(0,1fr)_38rem]">
               <section style={accent('#6b4fb3')} className={`${rise} sm:pt-4 lg:pt-16`}>
-                <p className="title w-fit max-w-xl text-[min(6.2vw,1.75rem)] leading-[1.15] sm:text-6xl sm:leading-[1.08] lg:text-5xl xl:text-6xl">
-                  {decks.length === 0
-                    ? 'Kệ sách còn trống'
-                    : due > 0
-                      ? `Hôm nay có ${due} thẻ cần ôn`
-                      : 'Hôm nay đã ôn xong'}
-                </p>
+                <Headline empty={decks.length === 0} due={due} />
                 {decks.length === 0 && (
                   <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
                 )}
@@ -289,5 +283,21 @@ export function Home() {
         </div>
       )}
     </main>
+  )
+}
+
+function Headline({ empty, due }: { empty: boolean; due: number }) {
+  return (
+    <p
+      className={`headline w-fit max-w-xl text-[min(5.9vw,1.75rem)] leading-[1.15] sm:text-6xl ${empty ? 'lg:text-[2.5rem] xl:text-5xl' : 'lg:text-5xl xl:text-6xl'}`}
+    >
+      {!empty && <span className="headline-lead">{due > 0 ? 'Hôm nay có' : 'Hôm nay'}</span>}{' '}
+      <span className="headline-main">
+        {due > 0 && <span className="headline-number">{due}</span>}{' '}
+        <span className="title headline-rest">
+          {empty ? 'Kệ sách còn trống' : due > 0 ? 'thẻ cần ôn' : 'đã ôn xong'}
+        </span>
+      </span>
+    </p>
   )
 }
