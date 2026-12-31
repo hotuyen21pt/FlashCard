@@ -43,7 +43,7 @@ export function Dialog({ title, icon, wide, danger, onClose, children }: Props) 
       onClose={onClose}
     >
       <div className="cover flex items-center gap-3 px-4 py-3 sm:px-6 sm:py-4">
-        <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-accent shadow-md">
           <Icon name={icon} />
         </span>
         <h2 className="title mr-10 text-xl sm:text-2xl">{title}</h2>

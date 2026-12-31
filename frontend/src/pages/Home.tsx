@@ -1,13 +1,17 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
+import { Festive } from '../components/Festive'
+import { GoalRing } from '../components/GoalRing'
+import { Guide } from '../components/Guide'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { OwnTree, TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
 import {
   Book,
   DeskCalendar,
+  GuideBook,
   Headphones,
   NewBook,
   Ornament,
@@ -21,8 +25,10 @@ import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
 import { accent } from '../lib/accent'
+import { arrange, placeBook, readDusty, saveDusty, stateOf } from '../lib/books'
 import { perchesChanged, useCat } from '../lib/cat'
 import { searchable } from '../lib/diff'
+import { useBookDrag } from '../lib/drag'
 import { deckName } from '../lib/format'
 import { useMedia } from '../lib/media'
 import { syncProgress, useProgress } from '../lib/progress'
@@ -55,17 +61,41 @@ function tiersFound(decks: Deck[], perTier: number) {
   return Array.from({ length: count }, (_, i) => decks.slice(i * perTier, (i + 1) * perTier))
 }
 
+/** After this many days the companion says that it missed the user. */
+const MISSED_DAYS = 2
+
 export function Home() {
   const navigate = useNavigate()
-  const decks = useDecks()
-  const [rise, setRise] = useState(decks === null ? 'animate-rise' : '')
+  const known = useDecks()
+  const { streak, tree, today, goal, shelf, away } = useProgress()
+  const decks = known && arrange(known, shelf)
+  const [rise, setRise] = useState(known === null ? 'animate-rise' : '')
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [guide, setGuide] = useState(false)
   const [query, setQuery] = useState('')
   const wanted = searchable(query)
   const found = decks?.filter((deck) => searchable(deckName(deck)).includes(wanted)) ?? []
-  // The companion may sit on a book that is not shown now.
-  useLayoutEffect(perchesChanged, [wanted])
+
+  const bookcase = useRef<HTMLElement>(null)
+  const held = useBookDrag({
+    shelf: bookcase,
+    ids: (decks ?? []).map((deck) => deck.id),
+    enabled: !wanted,
+    ready: decks !== null,
+    onDrop: (order, id) => {
+      setRise('')
+      placeBook(order, id, shelf?.pinned ?? [])
+    },
+  })
+  const shown = held ? held.order.map((id) => decks!.find((deck) => deck.id === id)!) : decks
+  // The companion may sit on a book that moved or is not shown now.
+  useLayoutEffect(perchesChanged, [wanted, shown?.map((deck) => deck.id).join()])
+
+  const [wasDusty] = useState(readDusty)
+  useEffect(() => {
+    if (known) saveDusty(known.map(({ id }) => id).filter((id) => stateOf(id).dusty))
+  }, [known])
 
   // Again when the connection comes back.
   const online = useOnline()
@@ -79,9 +109,9 @@ export function Home() {
       })
   }, [online])
 
-  const { streak, tree } = useProgress()
-  // It sleeps until something was studied today.
-  useCat(tree.grewToday ? 'calm' : 'asleep')
+  // It sleeps until something was studied today, unless it misses the user.
+  const resting = away >= MISSED_DAYS ? 'waiting' : 'asleep'
+  useCat(today >= goal ? 'happy' : tree.grewToday ? 'calm' : resting)
 
   // The deck with the most to do comes first in the button; the shelf keeps its order.
   const nextDeck = decks
@@ -96,10 +126,10 @@ export function Home() {
       <div className="mx-auto w-full max-w-6xl px-4 pt-2 sm:pt-5">
         <Scenery />
         <header className="mb-2 flex sm:mb-5 items-center gap-3">
-          <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
-          <h1 className="title text-2xl">Flashcard</h1>
-          <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
-          <div className="ml-auto flex sm:ml-0">
+          <img src="/icon.svg" alt="" className="size-9 max-[25rem]:hidden" />
+          <h1 className="title text-2xl max-[22.5rem]:text-xl">Flashcard</h1>
+          <div className="ml-auto flex max-[22.5rem]:-mr-2">
+            <GoalRing />
             <SkinPicker />
             <MusicPlayer />
             <ThemeToggle />
@@ -133,7 +163,7 @@ export function Home() {
                       <Link
                         to={`/decks/${nextDeck.id}/study?due=1`}
                         viewTransition
-                        className="btn btn-go min-h-12 shrink-0 rounded-full px-5 max-[22.5rem]:px-3.5 sm:min-h-14 sm:px-8 sm:text-lg"
+                        className="btn btn-go min-h-12 shrink-0 px-5 max-[22.5rem]:px-3.5 sm:min-h-14 sm:px-8 sm:text-lg"
                       >
                         <Icon name="play" />
                         Bắt đầu ôn
@@ -161,7 +191,7 @@ export function Home() {
                           // Books that come back are simply there.
                           setRise('')
                         }}
-                        className="rounded-full"
+                        className="rounded-lg"
                       />
                       <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
                         {wanted &&
@@ -173,7 +203,7 @@ export function Home() {
                   )}
                 </div>
               </section>
-              <section className="bookcase" aria-label="Kệ sách">
+              <section ref={bookcase} className="bookcase" aria-label="Kệ sách">
                 {/* The companion sits here until someone moves it: in sight, and clear of the text. */}
                 <span
                   aria-hidden="true"
@@ -181,12 +211,20 @@ export function Home() {
                   data-perch="case"
                   data-perch-at={wide ? 0.2 : 0.9}
                 />
-                {(wanted ? tiersFound(found, perTier) : tiersOf(decks, perTier)).map(
+                <Festive />
+                {(wanted ? tiersFound(found, perTier) : tiersOf(shown!, perTier)).map(
                   (places, i) => (
                     <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
                       {places.map((deck) =>
                         deck ? (
-                          <Book key={deck.id} deck={deck} className={rise} />
+                          <Book
+                            key={deck.id}
+                            deck={deck}
+                            className={rise}
+                            pinned={shelf?.pinned.includes(deck.id) ?? false}
+                            held={held?.id === deck.id}
+                            wasDusty={wasDusty.includes(deck.id)}
+                          />
                         ) : (
                           <NewBook key="new" onClick={() => setCreating(true)} />
                         ),
@@ -204,6 +242,7 @@ export function Home() {
                   <ShelfThing to="/journey" label="Hành trình">
                     <DeskCalendar streak={streak} />
                   </ShelfThing>
+                  <GuideBook onClick={() => setGuide(true)} />
                   <Plank name="tier-low" />
                 </ul>
               </section>
@@ -211,6 +250,7 @@ export function Home() {
           </>
         )}
 
+        {guide && <Guide onClose={() => setGuide(false)} />}
         {creating && (
           <Dialog title="Tạo bộ thẻ" icon="cards" onClose={() => setCreating(false)}>
             {(close) => (

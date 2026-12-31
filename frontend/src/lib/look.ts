@@ -8,11 +8,11 @@ const SKIN_KEY = 'flashcard.skin'
 
 /** The colours are in index.css, under data-skin. The three here are for the preview. */
 export const SKINS = [
-  { id: 'hills', name: 'Đồi xanh', preview: ['#dcedf7', '#a0d0b2', '#7dba93'] },
-  { id: 'sakura', name: 'Hoa anh đào', preview: ['#fdeaf1', '#f5b9cf', '#e493b3'] },
-  { id: 'ocean', name: 'Đại dương', preview: ['#d8f1f6', '#7cc7dc', '#f0dcae'] },
-  { id: 'forest', name: 'Rừng đêm', preview: ['#e3f0e2', '#5f9a76', '#34694e'] },
-  { id: 'paper', name: 'Giấy cổ điển', preview: ['#f4ead7', '#dcc7a0', '#c0a377'] },
+  { id: 'hills', name: 'Đồi xanh', preview: ['#e8ebe9', '#b5c4b8', '#97ab9b'] },
+  { id: 'sakura', name: 'Hoa anh đào', preview: ['#f9eef2', '#e9c5d2', '#d4a3b6'] },
+  { id: 'ocean', name: 'Đại dương', preview: ['#deedf0', '#8fbcc9', '#e3d7bb'] },
+  { id: 'forest', name: 'Rừng đêm', preview: ['#e5ede5', '#6b8e79', '#3f5e4e'] },
+  { id: 'paper', name: 'Giấy cổ điển', preview: ['#eee8dd', '#d0c3ac', '#b1a086'] },
 ]
 
 function readSkin() {
@@ -27,6 +27,8 @@ let look = {
   /** Whether an animal keeps the user company, and which one. */
   cat: readPref('cat', true),
   animal: animalOf(localStorage.getItem('flashcard.animal') ?? ''),
+  /** Accessories that the user took off. */
+  off: (localStorage.getItem('flashcard.wearOff') ?? '').split(' '),
 }
 const listeners = new Set<() => void>()
 function update(change: Partial<typeof look>) {
@@ -73,6 +75,39 @@ export function setSkin(skin: string, from: Element) {
   localStorage.setItem(SKIN_KEY, skin)
   update({ skin })
   reveal(from, () => (document.documentElement.dataset.skin = skin))
+}
+
+export type Festival = 'christmas' | 'tet' | null
+/** The first day of each lunar year in Vietnam. */
+const TET = [
+  '2027-02-06',
+  '2028-01-26',
+  '2029-02-13',
+  '2030-02-02',
+  '2031-01-23',
+  '2032-02-11',
+  '2033-01-31',
+  '2034-02-19',
+  '2035-02-08',
+]
+const DAY_MS = 86_400_000
+
+/** What hangs on the bookcase. The day is written as YYYY-MM-DD. */
+export function festival(today: string): Festival {
+  const day = today.slice(5)
+  if (day >= '12-10' || day <= '01-02') return 'christmas'
+  const near = TET.some((tet) => {
+    const ahead = (Date.parse(tet) - Date.parse(today)) / DAY_MS
+    return ahead <= 14 && ahead >= -9
+  })
+  return near ? 'tet' : null
+}
+
+/** What the companion has but does not wear. */
+export function toggleWear(id: string) {
+  const off = look.off.includes(id) ? look.off.filter((o) => o !== id) : [...look.off, id]
+  localStorage.setItem('flashcard.wearOff', off.join(' '))
+  update({ off })
 }
 
 // ---- What the clock and the calendar say ----

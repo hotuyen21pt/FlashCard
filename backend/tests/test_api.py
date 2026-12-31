@@ -247,3 +247,34 @@ def test_largest_dictionary_entry_fits(created_decks):
     body = {"front": "字", "back": "chữ", "entry": entry}
     res = client.post(f"/api/decks/{deck['id']}/cards", json=body)
     assert res.status_code == 201
+
+
+def test_shelf_and_goal_are_kept(device):
+    url = f"/api/progress/{device}"
+    ids = [str(uuid.uuid4()) for _ in range(2)]
+    extra = {
+        "shelf": {"order": ids, "pinned": ids[:1], "at": 1_798_000_000_000},
+        "goal": {"cards": 30, "at": 1_798_000_000_000},
+    }
+    assert client.put(url, json=PROGRESS | extra).status_code == 204
+    assert saved_progress(device) == [PROGRESS | extra]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"goal": {"cards": 0, "at": 1}},
+        {"goal": {"cards": 20, "at": -1}},
+        {"shelf": {"order": ["x"], "pinned": [], "at": 1}},
+        {"shelf": {"order": [str(uuid.UUID(int=1))] * 501, "pinned": [], "at": 1}},
+    ],
+)
+def test_bad_shelf_or_goal_is_refused(device, bad):
+    assert client.put(f"/api/progress/{device}", json=PROGRESS | bad).status_code == 422
+
+
+def test_card_tells_its_interval(created_decks):
+    card = new_card(new_deck(created_decks))
+    assert card["interval_days"] == 0
+    url = f"/api/cards/{card['id']}/review"
+    assert client.post(url, json={"rating": "good"}).json()["interval_days"] == 1

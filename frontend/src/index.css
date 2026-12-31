@@ -3,7 +3,7 @@
 @import '@fontsource/be-vietnam-pro/500.css';
 @import '@fontsource/be-vietnam-pro/600.css';
 @import '@fontsource/be-vietnam-pro/700.css';
-@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/lora';
 
 /* The look comes from ruled index cards in coloured boxes. Each deck sets its
    own --accent; every tint below is mixed from it, for day and for night. */
@@ -11,13 +11,13 @@
 
 @theme {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', sans-serif;
-  --color-desk: #dcedf7;
+  --font-display: 'Lora Variable', Georgia, serif;
+  --color-desk: #e8ebe9;
   --color-paper: #ffffff;
   --color-ink: #111111;
   --color-muted: #44474f;
-  --color-line: #bfcdd6;
-  --color-rule: #d3e1ea;
+  --color-line: #c5c8c4;
+  --color-rule: #dadcd8;
   --color-red: #b92c39;
   --color-red-fill: #c23340;
   --color-on-fill: #111111;
@@ -42,43 +42,43 @@
     color-scheme: light;
     --accent: #2f66b0;
     /* Titles and covers blend from the accent to hues this many degrees further. */
-    --turn: 50;
-    --title: 0.38 0.15;
-    --shine: rgb(255 255 255 / 0.28);
+    --turn: 20;
+    --title: 0.33 0.075;
+    --shine: rgb(255 255 255 / 0.16);
     --art-mix: white 65%;
     /* Shapes on a cover: their tone, and how far their hue is from the deck's. */
-    --art: 0.82 0.1;
+    --art: 0.8 0.05;
     --art-turn: 1.6;
     --soft-mix: 9%;
     --line-mix: 100%;
     /* Lightness and chroma; the hue is the deck's own. */
-    --fill: 0.9 0.065;
-    --deep: 0.82 0.1;
-    --stage: 0.94 0.04;
-    --edge: 0.84 0.085;
+    --fill: 0.9 0.03;
+    --deep: 0.83 0.05;
+    --stage: 0.94 0.014;
+    --edge: 0.86 0.032;
     --cloud: #ffffffcc;
-    --hill-far: #bfe0d0;
-    --hill-mid: #a0d0b2;
-    --hill-near: #7dba93;
-    --tree: #5fa57d;
-    --trunk: #8a6b4f;
-    --house: #fff6e6;
-    --roof: #d9705f;
-    --window: #8fb9d6;
-    --own-tree: #3f9460;
-    --soil: #9c7a58;
-    --fruit: #ff7b7f;
+    --hill-far: #d0d9d2;
+    --hill-mid: #b5c4b8;
+    --hill-near: #97ab9b;
+    --tree: #6e8a78;
+    --trunk: #74624f;
+    --house: #f5f0e4;
+    --roof: #a5685a;
+    --window: #9fb2bd;
+    --own-tree: #557f62;
+    --soil: #8a7058;
+    --fruit: #b9584f;
     /* Lightness and chroma of the flowers. */
-    --bloom: 0.74 0.15;
-    --sand: #f3dfb0;
-    --sun: #ffcf6b;
+    --bloom: 0.7 0.08;
+    --sand: #e2d5b4;
+    --sun: #ecd5a2;
     --sky-low: transparent;
-    --fur: #f0a35c;
-    --belly: #fff1dc;
-    --stripe: #c9742f;
+    --fur: #d69a60;
+    --belly: #fbf0e0;
+    --stripe: #a9683a;
     /* Squares of the study calendar: one hue, darker for more answers. */
-    --wood: #d7a574;
-    --wood-dark: #b07f50;
+    --wood: #9c7556;
+    --wood-dark: #73533c;
     --day-0: #e4eaee;
     --day-1: #b5dcc4;
     --day-2: #7cbf98;
@@ -87,42 +87,42 @@
   }
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --color-desk: #111828;
-    --color-paper: #1d2740;
-    --color-ink: #e9eef8;
-    --color-muted: #a6b4cf;
-    --color-line: #43517a;
-    --color-rule: #34415f;
+    --color-desk: #12161e;
+    --color-paper: #1f2530;
+    --color-ink: #ebedf0;
+    --color-muted: #adb4c0;
+    --color-line: #444c5b;
+    --color-rule: #343b48;
     --color-red: #ff9aa0;
-    --title: 0.96 0.055;
+    --title: 0.94 0.03;
     --shine: rgb(255 255 255 / 0.06);
     --art-mix: white 34%;
-    --art: 0.43 0.12;
+    --art: 0.42 0.06;
     --art-turn: 0.7;
     --color-on-fill: #ffffff;
     --soft-mix: 22%;
     --line-mix: 48%;
-    --fill: 0.5 0.115;
-    --deep: 0.38 0.085;
-    --stage: 0.33 0.06;
-    --edge: 0.24 0.045;
-    --cloud: #2b3858;
-    --hill-far: #1b2a45;
-    --hill-mid: #1a3344;
-    --hill-near: #15283a;
-    --tree: #1f4350;
+    --fill: 0.46 0.065;
+    --deep: 0.36 0.05;
+    --stage: 0.3 0.028;
+    --edge: 0.22 0.022;
+    --cloud: #2a303c;
+    --hill-far: #1c232d;
+    --hill-mid: #1d2a30;
+    --hill-near: #182227;
+    --tree: #26393b;
     --trunk: #2a2c3f;
     --house: #3a4263;
     --roof: #5a3b52;
     --window: #ffd98a;
-    --own-tree: #3c8f6c;
+    --own-tree: #4b7f67;
     --soil: #33374c;
-    --fruit: #ff9aa0;
-    --bloom: 0.68 0.14;
+    --fruit: #c98079;
+    --bloom: 0.64 0.08;
     --sand: #4a4a55;
     /* At night more answers are lighter, so that they stand out in the same way. */
-    --wood: #6b4d38;
-    --wood-dark: #48331f;
+    --wood: #5a4334;
+    --wood-dark: #3d2c21;
     --day-0: #2b3653;
     --day-1: #24564a;
     --day-2: #2f7d60;
@@ -132,103 +132,103 @@
 
   /* The other looks. Each one changes the desk, the hills and the banner. */
   :root[data-theme='light'][data-skin='sakura'] {
-    --wood: #d99a93;
-    --wood-dark: #b5736f;
-    --color-desk: #fdeaf1;
-    --color-line: #dfc0cd;
-    --color-rule: #f0d9e2;
-    --hill-far: #fbd3e0;
-    --hill-mid: #f3bdd0;
-    --hill-near: #e7a5be;
-    --tree: #ef8fb1;
-    --trunk: #8d6470;
-    --roof: #b5607f;
+    --wood: #cba5a1;
+    --wood-dark: #a77f7d;
+    --color-desk: #f9eef2;
+    --color-line: #d9c6ce;
+    --color-rule: #ebdee3;
+    --hill-far: #f3dbe3;
+    --hill-mid: #e8c8d3;
+    --hill-near: #dab2c1;
+    --tree: #dca2b7;
+    --trunk: #856c73;
+    --roof: #a47184;
   }
   :root[data-theme='dark'][data-skin='sakura'] {
-    --wood: #6d4152;
-    --wood-dark: #4a2a39;
-    --color-desk: #20152a;
-    --color-paper: #32233f;
-    --color-line: #64496f;
-    --color-rule: #4a3656;
-    --hill-far: #38213f;
-    --hill-mid: #45284a;
-    --hill-near: #331c39;
-    --tree: #8a466b;
-    --trunk: #2b1b30;
+    --wood: #644a54;
+    --wood-dark: #443039;
+    --color-desk: #201926;
+    --color-paper: #322939;
+    --color-line: #615167;
+    --color-rule: #483c50;
+    --hill-far: #352739;
+    --hill-mid: #402f43;
+    --hill-near: #302233;
+    --tree: #7c546a;
+    --trunk: #291f2c;
   }
   :root[data-theme='light'][data-skin='ocean'] {
-    --wood: #cdb48c;
-    --wood-dark: #a58b62;
-    --color-desk: #d8f1f6;
-    --hill-far: #a5dcea;
-    --hill-mid: #7cc7dc;
-    --hill-near: #f0dcae;
+    --wood: #c0b199;
+    --wood-dark: #98886f;
+    --color-desk: #deedf0;
+    --hill-far: #b3d4dc;
+    --hill-mid: #8fbcc9;
+    --hill-near: #e3d7bb;
   }
   :root[data-theme='dark'][data-skin='ocean'] {
-    --wood: #4e5a69;
-    --wood-dark: #343f50;
-    --color-desk: #08192a;
-    --color-paper: #12304a;
-    --color-line: #33587a;
-    --color-rule: #24465f;
-    --hill-far: #0f3350;
-    --hill-mid: #124563;
-    --hill-near: #37405a;
+    --wood: #535b64;
+    --wood-dark: #3a404a;
+    --color-desk: #0f1923;
+    --color-paper: #1d2f3f;
+    --color-line: #41576c;
+    --color-rule: #304453;
+    --hill-far: #1c3243;
+    --hill-mid: #224153;
+    --hill-near: #3e4353;
   }
   :root[data-theme='light'][data-skin='forest'] {
-    --wood: #a77b50;
-    --wood-dark: #7c5836;
-    --color-desk: #e3f0e2;
-    --color-line: #b9ccb8;
-    --color-rule: #d2e1d1;
-    --hill-far: #a9cfb0;
-    --hill-mid: #5f9a76;
-    --hill-near: #34694e;
-    --tree: #2b5f45;
-    --trunk: #4f3b2b;
-    --own-tree: #7cc36a;
+    --wood: #967b61;
+    --wood-dark: #6e5844;
+    --color-desk: #e5ede5;
+    --color-line: #bdc8bc;
+    --color-rule: #d5ded4;
+    --hill-far: #b1c7b5;
+    --hill-mid: #6b8e79;
+    --hill-near: #3f5e4e;
+    --tree: #355545;
+    --trunk: #483c32;
+    --own-tree: #87b17c;
   }
   :root[data-theme='dark'][data-skin='forest'] {
-    --wood: #51402b;
-    --wood-dark: #372b1c;
-    --color-desk: #0c1713;
-    --color-paper: #182b24;
-    --color-line: #3a5a4c;
-    --color-rule: #2a4338;
-    --hill-far: #14302a;
-    --hill-mid: #113427;
-    --hill-near: #0b211a;
-    --tree: #1c4b38;
-    --trunk: #1c211c;
-    --own-tree: #4c9f63;
+    --wood: #493f33;
+    --wood-dark: #322a21;
+    --color-desk: #0e1512;
+    --color-paper: #1c2723;
+    --color-line: #40544b;
+    --color-rule: #2f3e37;
+    --hill-far: #1a2a27;
+    --hill-mid: #182d25;
+    --hill-near: #0f1d18;
+    --tree: #254236;
+    --trunk: #1d201d;
+    --own-tree: #5d8e6a;
   }
   :root[data-theme='light'][data-skin='paper'] {
-    --color-desk: #f4ead7;
-    --color-paper: #fffaf0;
-    --color-line: #d3c09c;
-    --color-rule: #eadcc2;
-    --hill-far: #e8d7b6;
-    --hill-mid: #dcc7a0;
-    --hill-near: #c9b083;
-    --tree: #a3946a;
-    --trunk: #84694a;
-    --own-tree: #6f8f56;
-    --roof: #b0694b;
+    --color-desk: #eee8dd;
+    --color-paper: #fcf9f3;
+    --color-line: #c8bda7;
+    --color-rule: #e2daca;
+    --hill-far: #ded4c0;
+    --hill-mid: #d0c3ac;
+    --hill-near: #bbac91;
+    --tree: #988f75;
+    --trunk: #786856;
+    --own-tree: #708461;
+    --roof: #9c715f;
     --cloud: #fffaf0cc;
   }
   :root[data-theme='dark'][data-skin='paper'] {
-    --color-desk: #1c1814;
-    --color-paper: #2f2820;
-    --color-line: #645541;
-    --color-rule: #4a3f31;
-    --color-muted: #c4b59d;
-    --hill-far: #2e271e;
-    --hill-mid: #3a3022;
-    --hill-near: #292118;
-    --tree: #544b2f;
-    --trunk: #231c15;
-    --cloud: #3a3226;
+    --color-desk: #1a1816;
+    --color-paper: #2c2823;
+    --color-line: #5d5448;
+    --color-rule: #453e36;
+    --color-muted: #bcb3a5;
+    --hill-far: #2b2721;
+    --hill-mid: #352f27;
+    --hill-near: #26211b;
+    --tree: #4d4736;
+    --trunk: #201c18;
+    --cloud: #36312a;
   }
   html:has(dialog[open]) {
     overflow: hidden;
@@ -265,9 +265,9 @@
   .btn-primary {
     @apply border-accent bg-fill-deep font-semibold text-on-fill not-disabled:hover:border-accent-line not-disabled:hover:brightness-95;
   }
-  /* The one thing to do next: yellow with black text, by day and by night. */
+  /* The one thing to do next: brass with black text, by day and by night. */
   .btn-go {
-    @apply border-transparent bg-[#ffd24a] font-bold text-[#111111] shadow-[0_3px_0_#d9a516] not-disabled:hover:border-transparent not-disabled:hover:bg-[#ffdb6b] not-disabled:active:translate-y-0.5 not-disabled:active:shadow-none;
+    @apply border-transparent bg-[#d9b566] font-semibold text-[#111111] shadow-[0_1px_2px_rgb(31_42_68/.25)] not-disabled:hover:border-transparent not-disabled:hover:bg-[#e3c480];
   }
   .btn-plain {
     @apply border-transparent bg-transparent not-disabled:hover:border-transparent not-disabled:hover:bg-ink/8;
@@ -287,15 +287,12 @@
   }
   .cover {
     @apply text-on-fill;
-    background:
-      radial-gradient(circle at 100% 0, var(--shine) 0 5.5rem, transparent calc(5.5rem + 1px)),
-      radial-gradient(circle at 100% 0, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
-      linear-gradient(
-        125deg,
-        oklch(from var(--accent) var(--fill) h),
-        oklch(from var(--accent) var(--deep) h) 55%,
-        oklch(from var(--accent) var(--deep) calc(h + var(--turn)))
-      );
+    background: linear-gradient(
+      125deg,
+      oklch(from var(--accent) var(--fill) h),
+      oklch(from var(--accent) var(--deep) h) 55%,
+      oklch(from var(--accent) var(--deep) calc(h + var(--turn)))
+    );
   }
   /* A deck has a picture instead of the plain circles. */
   .cover:has(> .cover-art) {
@@ -355,7 +352,7 @@
 
   /* Popups: a sheet from the bottom on phones, a centred card elsewhere. */
   .dialog {
-    @apply fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-paper text-ink shadow-[0_24px_60px_rgb(31_42_68/.35)] sm:m-auto sm:rounded-2xl;
+    @apply fixed m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-xl bg-paper text-ink shadow-[0_24px_60px_rgb(31_42_68/.35)] sm:m-auto sm:rounded-xl;
     animation: dialog-in 0.32s var(--ease-settle);
   }
   .dialog::backdrop {
@@ -438,7 +435,7 @@
     transition: transform 0.45s var(--ease-settle);
   }
   .face {
-    @apply absolute inset-0 flex flex-col overflow-hidden rounded-2xl;
+    @apply absolute inset-0 flex flex-col overflow-hidden rounded-xl;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
     box-shadow:
@@ -454,26 +451,14 @@
     );
     mask-image: radial-gradient(ellipse 75% 42% at center, transparent 45%, #000);
   }
-  /* Light on a glossy card: a bright spot where the pointer is, and a faint
-     rainbow band that slides across as the card leans. */
+  /* Light on a glossy card: a bright spot where the pointer is. */
   .glare {
     @apply pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300;
-    background:
-      radial-gradient(
-        circle at var(--gx, 50%) var(--gy, 50%),
-        color-mix(in srgb, var(--accent) 11%, transparent),
-        transparent 55%
-      ),
-      linear-gradient(
-          115deg,
-          transparent 38%,
-          rgb(255 120 160 / 0.13) 44%,
-          rgb(255 214 102 / 0.16) 48%,
-          rgb(110 220 190 / 0.16) 52%,
-          rgb(110 160 255 / 0.15) 56%,
-          transparent 62%
-        )
-        calc(100% - var(--gx, 50%)) 0 / 260% 100%;
+    background: radial-gradient(
+      circle at var(--gx, 50%) var(--gy, 50%),
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 55%
+    );
   }
   .tilt[data-hover] .glare {
     opacity: 1;
@@ -498,15 +483,15 @@
   }
   .combo-text {
     @apply flex items-center gap-1.5 rounded-full bg-paper px-5 py-2 font-display text-2xl font-bold text-ink shadow-xl;
-    border: 3px solid #f2b01e;
+    border: 2px solid #c9a14e;
   }
   .combo[data-level='2'] .combo-text {
     @apply text-3xl;
-    border-color: #f07f2e;
+    border-color: #b9783f;
   }
   .combo[data-level='3'] .combo-text {
     @apply text-4xl;
-    border-color: #e5484d;
+    border-color: #a8504a;
   }
   .spark {
     @apply absolute left-1/2 top-1/2 size-2.5 rounded-full;
@@ -677,18 +662,18 @@
     animation: bob 5s ease-in-out infinite alternate;
   }
   .scenery[data-time='dawn'] {
-    --sky-low: #ffdcc4;
-    --sun: #ffb27a;
+    --sky-low: #f0ddd0;
+    --sun: #e8bd97;
   }
   .scenery:is([data-time='dusk'], [data-time='night']) {
-    --sky-low: #ffc9a8;
-    --sun: #ff9566;
+    --sky-low: #ecd3c4;
+    --sun: #dba084;
   }
   [data-theme='dark'] .scenery {
-    --sky-low: #1d2a4d;
+    --sky-low: #1d2430;
   }
   [data-theme='dark'] .scenery:is([data-time='dawn'], [data-time='dusk']) {
-    --sky-low: #4a2f55;
+    --sky-low: #3a2f3c;
   }
 
   /* What falls from the sky. */
@@ -698,7 +683,7 @@
   .weather svg {
     @apply absolute top-0;
     width: var(--size);
-    fill: #f4a3bf;
+    fill: #d8b0bc;
     animation: fall var(--time) var(--wait) linear infinite;
   }
   .weather path {
@@ -706,10 +691,10 @@
     animation: flutter 3.5s ease-in-out infinite alternate;
   }
   .weather[data-season='autumn'] svg {
-    fill: #e0913f;
+    fill: #bf9465;
   }
   .weather[data-season='autumn'] svg:nth-child(3n) {
-    fill: #cf6238;
+    fill: #a8705a;
   }
   .weather[data-season='winter'] svg {
     width: calc(var(--size) * 0.55);
@@ -823,15 +808,16 @@
     width: calc(4.25rem * var(--size));
   }
   .deck {
-    @apply relative;
+    /* In front of what hangs from the top of the case. */
+    @apply relative z-3;
     width: calc(var(--thick) * var(--size));
   }
   /* Cloth in the soft, flat colours of the scenery, with the name printed on it. */
   .binding {
-    --cloth: oklch(from var(--accent) 0.8 0.062 h);
-    --tone: oklch(from var(--accent) 0.68 0.075 h);
-    --pale: oklch(from var(--accent) 0.94 0.022 h);
-    --mark: oklch(from var(--accent) 0.42 0.09 h);
+    --cloth: oklch(from var(--accent) 0.76 0.042 h);
+    --tone: oklch(from var(--accent) 0.62 0.05 h);
+    --pale: oklch(from var(--accent) 0.93 0.016 h);
+    --mark: oklch(from var(--accent) 0.36 0.06 h);
     --print: #111111;
     --sash: 2.65rem;
     --edge-light: rgb(255 255 255 / 0.28);
@@ -839,9 +825,9 @@
     background: var(--round, linear-gradient(transparent 0 0)), var(--pattern, none), var(--cloth);
   }
   [data-theme='dark'] .binding {
-    --cloth: oklch(from var(--accent) 0.45 0.055 h);
-    --tone: oklch(from var(--accent) 0.35 0.05 h);
-    --pale: oklch(from var(--accent) 0.54 0.055 h);
+    --cloth: oklch(from var(--accent) 0.42 0.04 h);
+    --tone: oklch(from var(--accent) 0.32 0.035 h);
+    --pale: oklch(from var(--accent) 0.52 0.04 h);
     --mark: #f6f1e6;
     --print: #ffffff;
     --edge-light: rgb(255 255 255 / 0.1);
@@ -861,14 +847,12 @@
       linear-gradient(var(--pale) 0 0) 0 calc(100% - var(--sash)) / 100% 2px no-repeat,
       linear-gradient(var(--tone) 0 0) 0 100% / 100% var(--sash) no-repeat;
   }
-  /* A dotted strip at the top. */
-  .binding[data-binding='dots'] {
+  /* Three thin lines at the top. */
+  .binding[data-binding='lines'] {
     --pattern:
-      radial-gradient(circle, var(--pale) 1.6px, transparent 2.1px) 50% 0.15rem / 0.55rem 0.55rem
-        repeat-x,
-      radial-gradient(circle, var(--pale) 1.6px, transparent 2.1px) calc(50% + 0.275rem) 0.5rem /
-        0.55rem 0.55rem repeat-x,
-      linear-gradient(var(--tone) 0 0) 0 0 / 100% 1.15rem no-repeat,
+      repeating-linear-gradient(var(--pale) 0 1px, transparent 1px 0.3rem) 0 0.35rem / 100% 0.9rem
+        no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 0 / 100% 1.35rem no-repeat,
       linear-gradient(var(--tone) 0 0) 0 100% / 100% 0.35rem no-repeat;
   }
   .spine {
@@ -940,7 +924,8 @@
     opacity: 0;
   }
   .spine-label {
-    @apply flex min-h-0 w-full flex-1 flex-col items-center gap-1.5;
+    /* Above the dust. */
+    @apply relative z-1 flex min-h-0 w-full flex-1 flex-col items-center gap-1.5;
   }
   .spine-mark {
     @apply size-7 shrink-0 rounded-full p-1;
@@ -985,8 +970,84 @@
   }
   .desk-calendar {
     @apply relative flex h-20 w-18 flex-col items-center justify-center rounded-md bg-white pt-3 text-[#111111] shadow-md;
-    border-top: 0.9rem solid #d9705f;
+    border-top: 0.9rem solid var(--roof);
   }
+  /* A book in the hand. It follows the pointer, so only its spine may move by itself. */
+  [data-book] {
+    @apply select-none;
+    -webkit-touch-callout: none;
+  }
+  [data-book][data-held] {
+    @apply relative z-40 cursor-grabbing;
+  }
+  [data-book][data-held] .deck {
+    rotate: 4deg;
+    scale: 1.06;
+    filter: drop-shadow(0 14px 12px rgb(31 42 68 / 0.35));
+  }
+  /* Its end shows how much of the book is known. */
+  .ribbon {
+    @apply absolute right-1.5 top-0 h-5 w-2.5;
+    background: var(--mark);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+  }
+  .ribbon[data-kind='gold'] {
+    @apply h-6 w-3;
+    background: linear-gradient(110deg, #e0a526 35%, #fff0b5 50%, #e0a526 65%) 0 0 / 300% 100%;
+    animation: ribbon 5s ease-in-out infinite;
+  }
+  .pin {
+    @apply absolute left-1 top-1 size-3 rounded-full;
+    background: radial-gradient(circle at 35% 30%, #ffb3ae, #d5404a 55%);
+    box-shadow: 1px 2px 2px rgb(31 42 68 / 0.4);
+  }
+  /* Dust on a book that waited for days. It blows away after studying. */
+  [data-dust] .spine::after {
+    @apply pointer-events-none absolute inset-0;
+    border-radius: inherit;
+    background:
+      radial-gradient(circle, rgb(255 255 255 / 0.75) 1px, transparent 1.6px) 3px 4px / 11px 13px,
+      radial-gradient(circle, rgb(120 110 95 / 0.5) 1px, transparent 1.5px) 0 0 / 9px 10px,
+      linear-gradient(rgb(214 205 190 / 0.75), rgb(214 205 190 / 0.35) 45%, transparent 85%);
+    content: '';
+  }
+  [data-theme='dark'] [data-dust] .spine::after {
+    opacity: 0.4;
+  }
+  [data-dust='gone'] .spine::after {
+    animation: dust 1.6s 0.5s ease-out both;
+  }
+  .festive {
+    @apply pointer-events-none absolute inset-x-1 top-2.5 z-2 h-3;
+  }
+  .festive-string {
+    @apply absolute inset-0 size-full;
+    fill: none;
+    stroke: #6b7d6f;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .festive-piece {
+    @apply absolute top-1 -ml-2 w-4;
+    transform-origin: 50% 0;
+    animation: hang 3.2s ease-in-out infinite;
+  }
+  [data-festival='christmas'] .festive-piece {
+    animation: glow 2.8s ease-in-out infinite;
+  }
+  /* What the companion says. */
+  .pet-says {
+    @apply absolute right-[calc(100%-0.25rem)] top-0 whitespace-nowrap rounded-2xl rounded-br-sm border border-line bg-paper px-2.5 py-1 text-xs font-medium text-ink shadow-md;
+  }
+  .summary {
+    @apply mt-4 rounded-xl border border-line px-4 pb-1 text-left text-sm font-medium leading-7;
+    background: repeating-linear-gradient(transparent 0 1.7rem, var(--color-rule) 1.7rem 1.75rem);
+  }
+  .summary li {
+    @apply [overflow-wrap:anywhere];
+    animation: write 0.6s linear both;
+  }
+
   /* On phones the tiers share the height of the screen, so that the whole case is in sight. */
   @media (width < 40rem) {
     .bookcase {
@@ -998,6 +1059,9 @@
     }
     .tier-low {
       --row: 5.75rem;
+    }
+    .tier-low .shelf-item {
+      @apply min-w-0 flex-1 justify-center;
     }
     .desk-calendar {
       @apply h-14 w-16 pt-0;
@@ -1014,6 +1078,11 @@
     }
     .due-slip {
       @apply h-9 w-12 flex-row items-baseline justify-center gap-1 pt-1;
+    }
+  }
+  @media (width < 23rem) {
+    .shelf-tag {
+      @apply px-1 text-[0.6875rem];
     }
   }
   /* Low screens: the name needs the room. The picture is on the cover. */
@@ -1494,6 +1563,49 @@
   }
 }
 
+@keyframes ribbon {
+  0%,
+  60% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@keyframes dust {
+  to {
+    opacity: 0;
+    transform: translate(14px, -26px) scale(1.25);
+  }
+}
+@keyframes hang {
+  0%,
+  100% {
+    rotate: -7deg;
+  }
+  50% {
+    rotate: 7deg;
+  }
+}
+@keyframes glow {
+  0%,
+  100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 3px rgb(255 226 140 / 0.9));
+  }
+  50% {
+    opacity: 0.55;
+    filter: none;
+  }
+}
+@keyframes write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
 @keyframes ring {
   from {
     stroke-dashoffset: 100;

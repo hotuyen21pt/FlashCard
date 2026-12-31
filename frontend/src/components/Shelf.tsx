@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Link } from 'react-router'
 import { accentStyle, morphStyle, pictureOf } from '../lib/accent'
 import type { Deck } from '../lib/api'
+import { stateOf } from '../lib/books'
 import { deckName, formatDate } from '../lib/format'
 import { Icon } from './Icon'
 import { takeBook } from './OpeningBook'
@@ -27,7 +28,7 @@ function sizeOf(deck: Deck) {
   const tall = 166 + (parseInt(deck.id.slice(-4), 16) % 5) * 4
   return { '--thick': `${thick}px`, '--tall': `${tall}px` } as CSSProperties
 }
-const BINDINGS = ['bands', 'sash', 'dots']
+const BINDINGS = ['bands', 'sash', 'lines']
 export const bindingOf = (deck: Deck) => BINDINGS[parseInt(deck.id.slice(-5), 16) % BINDINGS.length]
 
 export function BookMark({ deck }: { deck: Deck }) {
@@ -72,10 +73,32 @@ export function SpineFace({ deck }: { deck: Deck }) {
 }
 
 /** A deck as a book on the shelf. Its cards that are due stick out at the top. */
-export function Book({ deck, className }: { deck: Deck; className: string }) {
+export function Book(props: {
+  deck: Deck
+  className: string
+  pinned: boolean
+  held: boolean
+  /** It was dusty when the shelf was last seen. */
+  wasDusty: boolean
+}) {
+  const { deck, pinned } = props
   const name = deckName(deck)
+  const { known, dusty } = stateOf(deck.id)
+  const ribbon = known >= 0.8 ? 'gold' : known >= 0.4 ? 'plain' : null
+  const notes = [
+    `${name}, ${deck.card_count} thẻ`,
+    known > 0 && `đã thuộc ${Math.round(known * 100)}%`,
+    dusty && 'lâu chưa ôn',
+    pinned && 'đã ghim',
+  ].filter(Boolean)
   return (
-    <li className={`shelf-item ${className}`} style={{ ...accentStyle(deck), ...sizeOf(deck) }}>
+    <li
+      className={`shelf-item ${props.className}`}
+      style={{ ...accentStyle(deck), ...sizeOf(deck) }}
+      data-book={deck.id}
+      data-held={props.held || undefined}
+      data-dust={dusty ? 'on' : props.wasDusty ? 'gone' : undefined}
+    >
       <article className="deck">
         {deck.due_count > 0 && (
           <Link
@@ -98,12 +121,14 @@ export function Book({ deck, className }: { deck: Deck; className: string }) {
             const newTab = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey
             if (!newTab && takeBook(deck, event.currentTarget)) event.preventDefault()
           }}
-          aria-label={`${name}, ${deck.card_count} thẻ`}
-          title={`${name}\n${deck.card_count} thẻ, ngày ${formatDate(deck.study_date)}`}
+          aria-label={notes.join(', ')}
+          title={`${notes.join(', ')}\nNgày ${formatDate(deck.study_date)}`}
           // The cat would cover the cards that stick out.
           data-perch={deck.due_count === 0 ? `book-${deck.id}` : undefined}
         >
           <SpineText deck={deck} />
+          {ribbon && <span aria-hidden="true" className="ribbon" data-kind={ribbon} />}
+          {pinned && <span aria-hidden="true" className="pin" />}
         </Link>
       </article>
     </li>
@@ -129,6 +154,30 @@ export function NewBook({ onClick }: { onClick(): void }) {
       <button type="button" className="new-book" onClick={onClick}>
         <Icon name="plus" />
         <span className="spine-title">Tạo bộ thẻ</span>
+      </button>
+    </li>
+  )
+}
+
+/** The book that explains the app. */
+export function GuideBook({ onClick }: { onClick(): void }) {
+  return (
+    <li className="shelf-item">
+      <button type="button" className="shelf-thing" onClick={onClick}>
+        <svg aria-hidden="true" viewBox="0 0 80 76" className="h-13 w-14 sm:h-19 sm:w-20">
+          <path d="M14 10q0-6 6-6h44v60H20q-6 0-6 6z" fill="#7fae95" />
+          <path d="M14 70q0-6 6-6h44v8H20q-6 0-6-2z" fill="#fffaf0" />
+          <path d="M14 10v60M64 64v8" stroke="#4f7f67" strokeWidth="3" />
+          <circle cx="41" cy="33" r="17" fill="#fffaf0" />
+          <path
+            d="M35 28c0-8 13-8 13 0 0 5-6.500 5-6.500 10M41.500 43.500v.2"
+            fill="none"
+            stroke="#2f5e49"
+            strokeWidth="4.500"
+            strokeLinecap="round"
+          />
+        </svg>
+        <span className="shelf-tag">Hướng dẫn</span>
       </button>
     </li>
   )

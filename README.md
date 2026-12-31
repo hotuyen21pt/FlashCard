@@ -57,6 +57,10 @@ Trong Trắc nghiệm, Nghe và gõ, Luyện nói, trả lời sai thì thẻ đ
 
 Các tùy chọn (đảo chiều, trộn thẻ, âm thanh và rung, giao diện, hoa lá rơi, mèo) được lưu trong trình duyệt của từng thiết bị, không lưu vào database. iPhone không hỗ trợ rung trên web.
 
+Chấm nhầm thì bấm **Hoàn tác** (phím Z). Lần chấm gần nhất được giữ trên máy, chỉ gửi đi khi chấm thẻ sau, rời màn hình học hoặc ẩn trang (`lib/store.ts`). Cuối buổi có tóm tắt và danh sách từ nên xem lại.
+
+**Nhập nhiều thẻ**: dán danh sách từ Excel hoặc ghi chú, mỗi dòng một thẻ, tối đa 200 thẻ mỗi lần (`lib/importCards.ts`).
+
 ## Hành trình
 
 Trang `/journey` có khu vườn (học xong một bộ thẻ thì có một cây hoa), lịch học tô màu và huy hiệu. Mỗi thiết bị giữ tiến độ của mình và gửi lên bảng `progress` trong Supabase; app cộng tất cả thiết bị lại, nên điện thoại và máy tính thấy cùng một khu vườn. Vì không có đăng nhập, tiến độ cũng là của chung như thẻ. Nếu chưa chạy `0004_progress.sql`, app vẫn học bình thường và chỉ giữ tiến độ trên thiết bị. Mã nằm trong `frontend/src/lib/progress.ts`.
@@ -69,6 +73,13 @@ Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. 
 - Bộ thẻ, chép chính tả và hành trình là một cuốn sổ mở (`components/Notebook.tsx`).
 - Chọn một cuốn sách thì nó bay khỏi kệ, xoay bìa ra rồi mở trang (`components/OpeningBook.tsx`). Chạm hoặc bấm phím để bỏ qua. Máy bật chế độ giảm chuyển động thì trang đổi ngay.
 - Con vật đồng hành (`components/PetCat.tsx`) có trên mọi trang; chọn con khác ở nút bảng màu, danh sách trong `lib/pets.ts`. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ngay bên dưới, như ván của từng tầng tủ; không có gì bên dưới thì nó đứng trên một kệ gỗ nhỏ của nó. Vào màn hình học thì nó giữ nguyên chỗ trên màn hình. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
+
+- Kéo sách để sắp xếp (điện thoại: giữ một lúc rồi kéo; bàn phím: Shift + mũi tên), ghim để sách đứng đầu. Ruy băng cho biết bộ thẻ đã thuộc nhiều, sách lâu không ôn thì bám bụi (`lib/books.ts`).
+- Vòng tròn ở đầu trang chủ là mục tiêu thẻ mỗi ngày. Mục tiêu, thứ tự sách và sách đã ghim nằm trong cùng dữ liệu JSON với tiến độ ở bảng `progress`, nên không cần chạy thêm SQL; thay đổi mới nhất của các thiết bị được dùng.
+- Học đều thì con vật có phụ kiện (3, 7, 14, 30 ngày liền). Dịp Giáng sinh và Tết tủ sách được trang trí (`lib/look.ts`, ngày Tết ghi sẵn trong mảng `TET`).
+- Nhạc lo-fi, mưa, quán cà phê, lửa trại đều do trình duyệt tự tạo (`lib/lofi.ts`, `lib/ambience.ts`), không dùng file nhạc.
+- Cuốn "Hướng dẫn" ở tầng cuối liệt kê các tiện ích (`components/Guide.tsx`). Thêm tính năng thì sửa ở đây.
+- Chữ tiêu đề là Lora, giấy phép OFL, đóng gói cùng app.
 
 ## Từ điển
 

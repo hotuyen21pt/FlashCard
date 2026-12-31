@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { CardForm } from '../components/CardForm'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DeckForm } from '../components/DeckForm'
 import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
+import { ImportForm } from '../components/ImportForm'
 import { Notebook } from '../components/Notebook'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
@@ -17,12 +18,15 @@ import { StudyOptions } from '../components/StudyOptions'
 import { useMedia } from '../lib/media'
 import { api, errorText, type Card } from '../lib/api'
 import { accentStyle, morphStyle, pictureOf } from '../lib/accent'
+import { setPinned } from '../lib/books'
 import { deckName, formatDate } from '../lib/format'
+import { useProgress } from '../lib/progress'
 import { isAbout } from '../lib/dictionary'
 import { searchable } from '../lib/diff'
 import { canDictate, canSpeak, speak, stopSpeaking } from '../lib/speech'
 import {
   addCard,
+  addCards,
   discardDraft,
   forgetDeck,
   isProblem,
@@ -44,11 +48,23 @@ if (canSpeak && canDictate) MODES.push(['speak', 'mic', 'Luyện nói'])
 /** A shorter list is quicker to look through than to search. */
 const SEARCH_FROM = 6
 
+function ImportButton({ onClick }: { onClick(): void }) {
+  return (
+    <button type="button" className="btn btn-plain mt-3 w-full" onClick={onClick}>
+      <Icon name="list" />
+      Nhập nhiều thẻ từ danh sách
+    </button>
+  )
+}
+
 export function DeckPage() {
   const id = useParams().id!
   const navigate = useNavigate()
   const detail = useDeck(id)
-  const summary = useDecks()?.find((d) => d.id === id)
+  const decks = useDecks()
+  const summary = decks?.find((d) => d.id === id)
+  const { shelf } = useProgress()
+  const pinned = shelf?.pinned.includes(id) ?? false
   // The name and the numbers are known from the list before the cards arrive.
   const deck = detail ?? summary
   const drafts = useDrafts().filter((draft) => draft.deckId === id)
@@ -58,6 +74,7 @@ export function DeckPage() {
   // With room to spare the form stays on the page; on phones a button opens it.
   const wide = useMedia('(min-width: 1024px)')
   const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [editingDeck, setEditingDeck] = useState(false)
   const [editingCard, setEditingCard] = useState<Card | null>(null)
   const [deleting, setDeleting] = useState<Card | 'deck' | null>(null)
@@ -71,6 +88,7 @@ export function DeckPage() {
     return stopSpeaking
   }, [id, online])
 
+  const fronts = useMemo(() => (detail?.cards ?? []).map((card) => card.front), [detail])
   const total = deck?.card_count ?? 0
   const due = deck?.due_count ?? 0
   const partlyDue = due > 0 && due < total
@@ -120,7 +138,16 @@ export function DeckPage() {
                       {deckName(deck)}
                     </h1>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex sm:gap-2">
+                    <button
+                      className="btn btn-plain px-3"
+                      aria-label="Ghim lên đầu kệ"
+                      title="Ghim lên đầu kệ"
+                      aria-pressed={pinned}
+                      onClick={() => setPinned(decks ?? [], shelf, id, !pinned)}
+                    >
+                      <Icon name="pin" />
+                    </button>
                     <button
                       className="btn btn-plain px-3"
                       aria-label="Sửa bộ thẻ"
@@ -144,7 +171,7 @@ export function DeckPage() {
                     <Link
                       to={partlyDue ? 'study?due=1' : 'study'}
                       viewTransition
-                      className="btn btn-go min-h-14 w-full rounded-full text-lg"
+                      className="btn btn-go min-h-14 w-full text-lg"
                     >
                       <Icon name="play" />
                       <span className="text-left leading-tight">
@@ -176,6 +203,7 @@ export function DeckPage() {
                       submitLabel="Thêm thẻ"
                       onSubmit={async (text) => addCard(id, text)}
                     />
+                    <ImportButton onClick={() => setImporting(true)} />
                   </section>
                 )}
               </div>
@@ -293,7 +321,7 @@ export function DeckPage() {
 
           {!wide && (
             <button
-              className="btn btn-primary fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 min-h-14 rounded-full px-6 text-lg shadow-[0_10px_24px_-6px_rgb(11_16_32/.5)]"
+              className="btn btn-primary fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-20 min-h-14 rounded-xl px-6 text-lg shadow-[0_10px_24px_-6px_rgb(11_16_32/.5)]"
               onClick={() => setAdding(true)}
             >
               <Icon name="plus" />
@@ -303,11 +331,34 @@ export function DeckPage() {
           {adding && (
             <Dialog title="Thêm thẻ" icon="plus" wide onClose={() => setAdding(false)}>
               {(close) => (
-                <CardForm
-                  deck={deck}
-                  submitLabel="Thêm thẻ"
+                <>
+                  <CardForm
+                    deck={deck}
+                    submitLabel="Thêm thẻ"
+                    onCancel={close}
+                    onSubmit={async (text) => addCard(id, text)}
+                  />
+                  <ImportButton
+                    onClick={() => {
+                      setAdding(false)
+                      setImporting(true)
+                    }}
+                  />
+                </>
+              )}
+            </Dialog>
+          )}
+
+          {importing && (
+            <Dialog title="Nhập nhiều thẻ" icon="list" wide onClose={() => setImporting(false)}>
+              {(close) => (
+                <ImportForm
+                  known={fronts}
                   onCancel={close}
-                  onSubmit={async (text) => addCard(id, text)}
+                  onSubmit={(texts) => {
+                    addCards(id, texts)
+                    close()
+                  }}
                 />
               )}
             </Dialog>

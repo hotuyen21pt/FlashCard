@@ -145,6 +145,9 @@ export const useFailedReviews = () =>
     () => outbox.filter((item) => !isDraft(item) && item.error).length,
   )
 
+/** The latest rating, while it can still be taken back. */
+export const useHeldReview = () => useSyncExternalStore(subscribe, () => held)
+
 export const hasDecks = () => list !== null
 export const knownDeck = (id: string) => details.get(id)?.deck ?? null
 
@@ -167,6 +170,8 @@ const loading = new Map<string, Promise<unknown>>()
 function read<T>(key: string, get: () => Promise<T>): Promise<T> {
   async function run() {
     for (;;) {
+      // The answer must know every rating.
+      held = null
       await sendOutbox()
       await writesSettled()
       const before = writeCount()
@@ -241,6 +246,8 @@ let outbox: Item[] = savedKeys(OUTBOX_KEY)
   .filter((item) => item !== null)
   .sort((a, b) => a.at - b.at)
 let drafts: Draft[] = outbox.filter(isDraft)
+/** The id of a rating that waits, so that the user can take it back. */
+let held: string | null = null
 /** What is in storage too, where another tab can see it and send it first. */
 const stored = new Set(outbox.map((item) => item.id))
 
@@ -288,7 +295,8 @@ async function sendOutbox() {
 
 async function sendLane(lane: string) {
   // A refused card does not hold up the next one. A refused rating does.
-  const next = () => outbox.find((i) => laneOf(i) === lane && !(isDraft(i) && i.error))
+  const next = () =>
+    outbox.find((i) => i.id !== held && laneOf(i) === lane && !(isDraft(i) && i.error))
   let item: Item | undefined
   while ((item = next()) && !item.error) {
     try {
@@ -313,11 +321,11 @@ async function sendDraft({ id, deckId, text }: Draft) {
 }
 
 async function sendReview({ id, cardId, deckId, rating }: Review) {
-  const { due_on, is_due } = await api.review(cardId, id, rating)
+  const { due_on, is_due, interval_days } = await api.review(cardId, id, rating)
   const isLast = outbox.filter((item) => laneOf(item) === cardId).length === 1
   if (isLast) {
     patchCards(deckId, (cards) =>
-      cards.map((c) => (c.id === cardId ? { ...c, due_on, is_due } : c)),
+      cards.map((c) => (c.id === cardId ? { ...c, due_on, is_due, interval_days } : c)),
     )
   }
 }
@@ -329,14 +337,61 @@ const waiting = (deckId: string): Waiting => ({
   error: '',
 })
 
+/** It is sent when the next one comes or the page is left. Returns its id for undoReview. */
 export function saveReview(card: Card, rating: Rating) {
   const again = rating === 'again'
   // Until the server answers with the real date.
   const due_on = localToday(again ? 0 : 1)
   patchCards(card.deck_id, (cards) =>
-    cards.map((c) => (c.id === card.id ? { ...c, due_on, is_due: again } : c)),
+    cards.map((c) =>
+      c.id === card.id
+        ? {
+            ...c,
+            due_on,
+            is_due: again,
+            interval_days: again ? 0 : Math.max(1, c.interval_days ?? 0),
+          }
+        : c,
+    ),
   )
-  put({ ...waiting(card.deck_id), cardId: card.id, rating })
+  const item = { ...waiting(card.deck_id), cardId: card.id, rating }
+  held = item.id
+  put(item)
+  return item.id
+}
+
+export function releaseReview() {
+  if (!held) return
+  held = null
+  notify()
+  void sendOutbox()
+}
+
+/** False when it was sent already. The card is as it was before the rating. */
+export function undoReview(id: string, card: Card) {
+  const item = outbox.find((i) => i.id === id)
+  if (held !== id || !item) return false
+  held = null
+  remove(item)
+  const { due_on, is_due, interval_days } = card
+  patchCards(card.deck_id, (cards) =>
+    cards.map((c) => (c.id === card.id ? { ...c, due_on, is_due, interval_days } : c)),
+  )
+  return true
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') releaseReview()
+})
+
+/** Many at once. They are sent one after the other. */
+export function addCards(deckId: string, texts: CardText[]) {
+  const at = Date.now()
+  const items = texts.map((text, i) => ({ ...waiting(deckId), at: at + i, text }))
+  setOutbox([...outbox, ...items])
+  for (const item of items) if (save(OUTBOX_KEY + item.id, item)) stored.add(item.id)
+  notify()
+  void sendOutbox()
 }
 
 export const addCard = (deckId: string, text: CardText) => put({ ...waiting(deckId), text })

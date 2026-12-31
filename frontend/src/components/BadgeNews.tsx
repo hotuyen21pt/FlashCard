@@ -1,16 +1,17 @@
 import { useEffect } from 'react'
 import { accent } from '../lib/accent'
-import { dismissBadge, useNewBadge } from '../lib/progress'
+import { dismissNews, useNews } from '../lib/progress'
+import { Confetti } from './Confetti'
 import { Icon } from './Icon'
 
 const SHOW_MS = 4200
 
-/** Says on any page that a badge was earned. It goes away by itself and never blocks a tap. */
+/** Says on any page that a badge was earned or the goal was reached. It goes away by itself and never blocks a tap. */
 export function BadgeNews() {
-  const badge = useNewBadge()
+  const badge = useNews()
   useEffect(() => {
     if (!badge) return
-    const timer = setTimeout(dismissBadge, SHOW_MS)
+    const timer = setTimeout(dismissNews, SHOW_MS)
     return () => clearTimeout(timer)
   }, [badge])
   return (
@@ -18,6 +19,7 @@ export function BadgeNews() {
       role="status"
       className="pointer-events-none fixed inset-x-4 top-[calc(0.75rem+env(safe-area-inset-top))] z-50 grid justify-center"
     >
+      {badge?.id === 'goal' && <Confetti />}
       {badge && (
         <div
           key={badge.id}
@@ -28,7 +30,7 @@ export function BadgeNews() {
             <Icon name={badge.icon} />
           </span>
           <p>
-            <span className="block text-sm text-muted">Huy hiệu mới</span>
+            <span className="block text-sm text-muted">{badge.kind}</span>
             <strong className="font-display text-lg leading-tight">{badge.name}</strong>
           </p>
         </div>

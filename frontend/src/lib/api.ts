@@ -14,6 +14,8 @@ export interface Card extends CardText {
   deck_id: string
   due_on: string
   is_due: boolean
+  /** Days between the last two times. Copies from older versions do not have it. */
+  interval_days?: number
 }
 
 export interface DeckFields {

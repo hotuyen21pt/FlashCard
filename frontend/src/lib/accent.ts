@@ -17,7 +17,7 @@ export const PICTURES = ['Núi', 'Sóng biển', 'Lá cây', 'Cầu vồng', 'Bo
 const WARM = ['#c8434d', '#c23340', '#a86608']
 
 export const accent = (color: string) =>
-  ({ '--accent': color, '--turn': WARM.includes(color) ? -50 : 50 }) as CSSProperties
+  ({ '--accent': color, '--turn': WARM.includes(color) ? -20 : 20 }) as CSSProperties
 
 export interface Cover {
   id: string

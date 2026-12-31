@@ -22,6 +22,7 @@ import {
 import { feedback } from '../lib/feedback'
 import { useLook } from '../lib/look'
 import type { Animal as Kind } from '../lib/pets'
+import { useWears } from '../lib/wears'
 import { Animal } from './Animal'
 
 const WIDTH = 56
@@ -80,6 +81,7 @@ export function PetCat() {
 function Pet({ kind }: { kind: Kind }) {
   const page = pageKind(useLocation().pathname)
   const told = useTold()
+  const wears = useWears()
   const body = useRef<HTMLButtonElement>(null)
   const [place, setPlace] = useState<Place | null>(null)
   const [held, setHeld] = useState(false)
@@ -307,11 +309,13 @@ function Pet({ kind }: { kind: Kind }) {
       onClick={click}
       onKeyDown={keyDown}
     >
+      {mood === 'waiting' && <span className="pet-says">Lâu rồi chưa ôn</span>}
       {place.ownShelf && !held && <span aria-hidden="true" className="own-shelf" />}
       <Animal
         key={`${told.key}-${petted}-${mood}`}
         kind={kind}
         mood={mood}
+        wears={wears}
         className="relative h-11 w-14"
       />
     </button>

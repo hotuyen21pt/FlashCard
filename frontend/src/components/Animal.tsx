@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { Mood } from '../lib/cat'
 import type { Animal as Kind } from '../lib/pets'
+import type { Wear } from '../lib/progress'
 
 const DARK = '#3b2a20'
 const BEAKS = ['penguin', 'chick']
@@ -9,10 +10,12 @@ const BEAKS = ['penguin', 'chick']
 export function Animal({
   kind,
   mood,
+  wears = [],
   className = '',
 }: {
   kind: Kind
   mood: Mood
+  wears?: readonly Wear[]
   className?: string
 }) {
   const colours = {
@@ -34,7 +37,7 @@ export function Animal({
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <Pose kind={kind} mood={mood} />
+      <Pose kind={kind} mood={mood} wears={wears} />
     </svg>
   )
 }
@@ -42,10 +45,11 @@ export function Animal({
 interface PoseProps {
   kind: Kind
   mood: Mood
+  wears: readonly Wear[]
 }
 
 /** Hanging from the hand by its scruff, long and a bit surprised. */
-function Held({ kind }: PoseProps) {
+function Held({ kind, wears }: PoseProps) {
   return (
     <g className="cat-held">
       {kind.tail === 'long' && (
@@ -66,12 +70,12 @@ function Held({ kind }: PoseProps) {
         d="M19 28h26c4 14 4 28 1 40-4 4-24 4-28 0-3-12-3-26 1-40z"
       />
       <path fill="var(--belly)" d="M26 34h12c2 11 2 21 0 30H26c-2-9-2-19 0-30z" />
-      <Head kind={kind} mood="oops" />
+      <Head kind={kind} mood="oops" wears={wears} />
     </g>
   )
 }
 
-function Sitting({ kind, mood }: PoseProps) {
+function Sitting({ kind, mood, wears }: PoseProps) {
   return (
     <g>
       <Tail kind={kind} />
@@ -88,7 +92,13 @@ function Sitting({ kind, mood }: PoseProps) {
           />
         </>
       )}
-      <Head kind={kind} mood={mood} />
+      {wears.includes('scarf') && (
+        <g fill="#d5484f">
+          <path d="M39 37l5 12 5-3-5-11z" />
+          <path d="M17 33c9 6 21 6 30 0l1.500 5c-10 6-23 6-33 0z" />
+        </g>
+      )}
+      <Head kind={kind} mood={mood} wears={wears} />
       {mood === 'happy' && (
         <path
           className="cat-heart"
@@ -241,7 +251,7 @@ function Markings({ kind }: { kind: Kind }) {
   }
 }
 
-function Head({ kind, mood }: PoseProps) {
+function Head({ kind, mood, wears }: PoseProps) {
   const frog = kind.id === 'frog'
   const [left, right, y] = frog ? [21, 43, 10] : [23.5, 40.5, 21.5]
   const ink = kind.id === 'panda' ? '#ffffff' : DARK
@@ -291,6 +301,36 @@ function Head({ kind, mood }: PoseProps) {
           <Mouth wide={frog} open={mood === 'oops'} />
         </>
       )}
+      {wears.includes('glasses') && mood !== 'asleep' && (
+        <g fill="rgb(255 255 255 / 0.25)" stroke="#2c3e63" strokeWidth="1.800">
+          <circle cx={left} cy={y} r="5.800" />
+          <circle cx={right} cy={y} r="5.800" />
+          <path fill="none" d={`M${left + 5.8} ${y}h${right - left - 11.6}`} />
+        </g>
+      )}
+      <g transform={frog ? 'translate(0 -4)' : undefined}>
+        {wears.includes('crown') ? (
+          <>
+            <path
+              fill="#f5c542"
+              stroke="#c9922a"
+              d="M22 9 20-4l6.500 5L32-7l5.500 8L44-4 42 9q-10 3-20 0z"
+            />
+            <circle cx="32" cy="4" r="1.800" fill="#d5484f" />
+          </>
+        ) : (
+          wears.includes('hat') && (
+            <>
+              <path fill="#4f7fc0" d="M20 8C20-6 44-6 44 8z" />
+              <path
+                fill="#f6f1e6"
+                d="M18.500 6.500h27q2 0 2 2.200t-2 2.200h-27q-2 0-2-2.200t2-2.200z"
+              />
+              <circle cx="32" cy="-4" r="3.500" fill="#f6f1e6" />
+            </>
+          )
+        )}
+      </g>
     </g>
   )
 }
@@ -307,7 +347,7 @@ function Mouth({ wide, open }: { wide: boolean; open: boolean }) {
   )
 }
 
-function Asleep({ kind, mood }: PoseProps) {
+function Asleep({ kind, mood, wears }: PoseProps) {
   return (
     <g>
       <g className="cat-breath">
@@ -324,7 +364,7 @@ function Asleep({ kind, mood }: PoseProps) {
         )}
       </g>
       <g transform="translate(-6 25) scale(.74)">
-        <Head kind={kind} mood={mood} />
+        <Head kind={kind} mood={mood} wears={wears} />
       </g>
       {(kind.tail === 'long' || kind.tail === 'bushy') && (
         <path

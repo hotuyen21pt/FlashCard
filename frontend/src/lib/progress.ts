@@ -31,6 +31,19 @@ export interface Plant {
   last: string
 }
 
+/** How the user arranged the books. Of all devices, the newest counts. */
+export interface Shelf {
+  order: string[]
+  pinned: string[]
+  at: number
+}
+interface Goal {
+  cards: number
+  at: number
+}
+export const GOALS = [10, 20, 30, 50]
+const DEFAULT_GOAL = 20
+
 interface Saved {
   /** Answers for each day, as YYYY-MM-DD. */
   log: Record<string, number>
@@ -39,6 +52,8 @@ interface Saved {
   plants: Plant[]
   /** The day each badge was earned. */
   badges: Record<string, string>
+  shelf?: Shelf
+  goal?: Goal
 }
 /** As it is sent: with the tree of the device. */
 interface Sent extends Saved {
@@ -57,9 +72,14 @@ const record = (value: unknown): Record<string, unknown> =>
 const isDay = (value: unknown): value is string =>
   typeof value === 'string' && /^\d{4}-\d\d-\d\d$/.test(value)
 
+const ids = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((id) => typeof id === 'string') : []
+
 /** Damaged or unknown parts are left out. */
 function clean(value: unknown): Sent {
   const { log, right, best_combo, plants, badges, tree_days, tree_last } = record(value)
+  const shelf = record(record(value).shelf)
+  const goal = record(record(value).goal)
   const days = Object.entries(record(log)).map(([day, n]) => [day, count(n)] as const)
   return {
     log: Object.fromEntries(days.filter(([day, n]) => isDay(day) && n > 0)),
@@ -73,6 +93,13 @@ function clean(value: unknown): Sent {
     ),
     tree_days: count(tree_days),
     tree_last: isDay(tree_last) ? tree_last : null,
+    ...(count(shelf.at) && {
+      shelf: { order: ids(shelf.order), pinned: ids(shelf.pinned), at: count(shelf.at) },
+    }),
+    ...(count(goal.at) &&
+      count(goal.cards) && {
+        goal: { cards: count(goal.cards), at: count(goal.at) },
+      }),
   }
 }
 
@@ -114,7 +141,8 @@ function deviceId() {
 
 async function send() {
   const mine = own()
-  if (localStorage.getItem(UNSENT_KEY) === '0' || mine.tree_days === 0) return
+  const empty = mine.tree_days === 0 && !mine.shelf && !mine.goal
+  if (localStorage.getItem(UNSENT_KEY) === '0' || empty) return
   localStorage.setItem(UNSENT_KEY, '0')
   try {
     await api.saveProgress(deviceId(), mine)
@@ -275,15 +303,46 @@ function streakOf(studied: (day: string) => boolean) {
   return days
 }
 
-// ---- Badges that were just earned, for the message on the page ----
+/** The longest row of days, also when it is over. */
+function longestStreak(days: string[]) {
+  let longest = 0
+  let row = 0
+  let before = NaN
+  for (const day of days.sort()) {
+    const now = Date.parse(day) / 86_400_000
+    row = now === before + 1 ? row + 1 : 1
+    longest = Math.max(longest, row)
+    before = now
+  }
+  return longest
+}
 
-let news: Badge[] = []
-function setNews(next: Badge[]) {
+// ---- What the companion may wear ----
+
+export const WEARS = [
+  { id: 'scarf', name: 'Khăn', days: 3 },
+  { id: 'hat', name: 'Mũ', days: 7 },
+  { id: 'glasses', name: 'Kính', days: 14 },
+  { id: 'crown', name: 'Vương miện', days: 30 },
+] as const
+export type Wear = (typeof WEARS)[number]['id']
+
+// ---- Good news, for the message on the page ----
+
+export interface News {
+  id: string
+  icon: IconName
+  color: string
+  kind: string
+  name: string
+}
+let news: News[] = []
+function setNews(next: News[]) {
   news = next
   notify()
 }
-export const useNewBadge = () => useSyncExternalStore(subscribe, () => news[0] as Badge | undefined)
-export const dismissBadge = () => setNews(news.slice(1))
+export const useNews = () => useSyncExternalStore(subscribe, () => news[0] as News | undefined)
+export const dismissNews = () => setNews(news.slice(1))
 
 /** Saves this device's part, and gives the badges that all devices together have earned. */
 function save(progress: Saved) {
@@ -302,24 +361,81 @@ function save(progress: Saved) {
     for (const badge of fresh) progress.badges[badge.id] = localToday()
     write(KEY, progress)
     feedback.badge()
-    setNews([...news, ...fresh])
+    setNews([...news, ...fresh.map((badge) => ({ ...badge, kind: 'Huy hiệu mới' }))])
   }
+  notify()
   sendSoon()
 }
 
 // ---- For the pages ----
 
-/** Call after each answer. The combo is how many were right in a row, with this one. */
+/**
+ * Call after each answer. The combo is how many were right in a row, with this one.
+ * Returns what takes the answer back; badges stay.
+ */
 export function recordAnswer(right: boolean, combo = 0) {
+  const before = readProgress()
   waterTree()
   const progress = own()
   const today = localToday()
+  const bestCombo = progress.best_combo
   const oldest = localToday(-KEEP_DAYS)
   const kept = Object.entries(progress.log).filter(([day]) => day > oldest)
   progress.log = { ...Object.fromEntries(kept), [today]: (progress.log[today] ?? 0) + 1 }
   if (right) progress.right++
   progress.best_combo = Math.max(progress.best_combo, combo)
   save(progress)
+
+  const { goal, today: answers, longest } = readProgress()
+  if (before.today < goal && answers >= goal) {
+    feedback.badge()
+    setNews([
+      ...news,
+      {
+        id: 'goal',
+        icon: 'flag',
+        color: '#2b7a58',
+        kind: `${goal} thẻ hôm nay`,
+        name: 'Đạt mục tiêu',
+      },
+    ])
+  }
+  const gift = WEARS.find(({ days }) => before.longest < days && longest >= days)
+  if (gift) {
+    const name = `${gift.name} cho bạn đồng hành`
+    setNews([...news, { id: gift.id, icon: 'gift', color: '#6b4fb3', kind: 'Quà mới', name }])
+  }
+
+  return () => {
+    const now = own()
+    const left = (now.log[today] ?? 0) - 1
+    if (left > 0) now.log[today] = left
+    else delete now.log[today]
+    if (right) now.right = Math.max(0, now.right - 1)
+    now.best_combo = bestCombo
+    write(KEY, now)
+    notify()
+    sendSoon()
+  }
+}
+
+/** Newer than what any device has, also when their clocks differ. */
+const after = (known?: { at: number }) => Math.max(Date.now(), (known?.at ?? 0) + 1)
+const newest = <T extends { at: number }>(all: (T | undefined)[]) =>
+  all.reduce((a, b) => (b && (!a || b.at > a.at) ? b : a), undefined)
+
+export function saveShelf(order: string[], pinned: string[]) {
+  const at = after(newest([own(), ...others()].map((device) => device.shelf)))
+  write(KEY, { ...own(), shelf: { order: order.slice(0, 500), pinned: pinned.slice(0, 500), at } })
+  notify()
+  sendSoon()
+}
+
+export function saveGoal(cards: number) {
+  const at = after(newest([own(), ...others()].map((device) => device.goal)))
+  write(KEY, { ...own(), goal: { cards, at } })
+  notify()
+  sendSoon()
 }
 
 /** Plants a flower for a finished deck. It grows once a day at most. */
@@ -372,6 +488,13 @@ export function readProgress() {
   const away = last ? Math.round((Date.parse(today) - Date.parse(last)) / 86_400_000) : 0
   return {
     answersOn,
+    today: answersOn(today),
+    yesterday: answersOn(localToday(-1)),
+    goal: newest(devices.map((device) => device.goal))?.cards ?? DEFAULT_GOAL,
+    shelf: newest(devices.map((device) => device.shelf)),
+    longest: longestStreak(studied),
+    /** Days since the last study. */
+    away,
     badges,
     plants: [...plants.values()],
     answers: Object.values(log).reduce((sum, n) => sum + n, 0),
@@ -389,6 +512,14 @@ export function readProgress() {
     },
   }
 }
+
+let longest = { version: -1, days: 0 }
+/** For the companion, which is drawn often: this only counts again after a change. */
+export const useLongest = () =>
+  useSyncExternalStore(subscribe, () => {
+    if (longest.version !== version) longest = { version, days: readProgress().longest }
+    return longest.days
+  })
 
 export function useProgress() {
   useSyncExternalStore(subscribe, () => version)

@@ -89,6 +89,7 @@ def card_out(card: Card) -> CardOut:
         back=card.back,
         due_on=card.due_on,
         is_due=card.due_on <= today(),
+        interval_days=card.interval_days,
         entry=card.entry,
     )
 
@@ -242,7 +243,7 @@ def list_progress(db: Db) -> list[ProgressOut]:
 
 @router.put("/progress/{device_id}", status_code=204)
 def save_progress(device_id: uuid.UUID, body: ProgressIn, db: Db) -> None:
-    data = body.model_dump(mode="json")
+    data = body.model_dump(mode="json", exclude_unset=True)
     db.execute(
         insert(Progress)
         .values(device_id=device_id, data=data)

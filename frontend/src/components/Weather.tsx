@@ -9,7 +9,7 @@ const SHAPES: Record<Season, string[]> = {
   autumn: ['M10 0c7 5 8 12 1 17l-1 3-1-3C2 12 3 5 10 0z', 'M2 10C6 2 14 2 19 9c-5 7-13 8-17 1z'],
   winter: ['M10 3a7 7 0 100 14 7 7 0 000-14z'],
 }
-const PIECES = 12
+const PIECES = 7
 
 /** A few petals, leaves or snowflakes that fall slowly. In summer, fireflies at night. */
 export function Weather() {

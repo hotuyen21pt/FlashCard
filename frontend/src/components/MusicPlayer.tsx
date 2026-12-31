@@ -1,10 +1,10 @@
 import { useId } from 'react'
-import { music, useMusic } from '../lib/music'
+import { music, SOUNDS, useMusic } from '../lib/music'
 import { Icon } from './Icon'
 
 /** One press turns the music on or off. The volume button shows while it plays. */
 export function MusicPlayer({ className = 'btn-plain' }: { className?: string }) {
-  const { playing, volume } = useMusic()
+  const { playing, volume, sounds } = useMusic()
   const id = useId()
   return (
     <>
@@ -13,7 +13,7 @@ export function MusicPlayer({ className = 'btn-plain' }: { className?: string })
         className={`btn px-2.5 ${className}`}
         aria-pressed={playing}
         aria-label="Nhạc nền"
-        title={playing ? 'Tắt nhạc' : 'Bật nhạc lo-fi'}
+        title={playing ? 'Tắt nhạc và âm thanh nền' : 'Bật nhạc và âm thanh nền'}
         onClick={music.toggle}
       >
         {playing ? <Bars /> : <Icon name="musicOff" />}
@@ -25,14 +25,14 @@ export function MusicPlayer({ className = 'btn-plain' }: { className?: string })
             popoverTarget={id}
             className={`btn px-2.5 ${className}`}
             style={{ anchorName: '--music' }}
-            aria-label="Chỉnh âm lượng"
-            title="Chỉnh âm lượng"
+            aria-label="Chọn âm thanh và âm lượng"
+            title="Chọn âm thanh và âm lượng"
           >
             <Icon name="sound" />
           </button>
           <div id={id} popover="auto" className="panel music-panel">
             <label className="block text-sm font-medium">
-              Âm lượng nhạc
+              Âm lượng
               <input
                 type="range"
                 min="0"
@@ -43,6 +43,20 @@ export function MusicPlayer({ className = 'btn-plain' }: { className?: string })
                 onChange={(e) => music.setVolume(e.target.valueAsNumber)}
               />
             </label>
+            <fieldset className="mt-3 border-t border-line pt-1">
+              <legend className="sr-only">Âm thanh nền</legend>
+              {SOUNDS.map(({ id: sound, name }) => (
+                <label key={sound} className="btn btn-plain w-full justify-start px-1">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-(--accent)"
+                    checked={sounds.includes(sound)}
+                    onChange={() => music.toggleSound(sound)}
+                  />
+                  {name}
+                </label>
+              ))}
+            </fieldset>
           </div>
         </>
       )}

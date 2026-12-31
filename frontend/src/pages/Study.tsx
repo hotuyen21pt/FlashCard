@@ -34,12 +34,29 @@ import {
   knownDeck,
   loadDeck,
   patchCards,
+  releaseReview,
   saveReview,
+  undoReview,
   useDeck,
+  useHeldReview,
   useOnline,
 } from '../lib/store'
 
 const AUTO_READ_KEY = 'flashcard.autoRead'
+
+/** Everything as it was before an answer. */
+interface Before {
+  card: Card
+  queue: Card[]
+  index: number
+  tally: Partial<Record<Rating, number>>
+  run: { answers: number; right: boolean; combo: number }
+  hard: Card[]
+  /** The rating, when one was saved. */
+  review: string | null
+  /** Takes the answer out of the progress. */
+  revert(): void
+}
 
 const inOrder = (cards: Card[]) => (readPref('shuffle', false) ? shuffle(cards) : cards)
 
@@ -64,6 +81,12 @@ export function Study() {
   const [tally, setTally] = useState<Partial<Record<Rating, number>>>({})
   /** The latest answer, and how many were right in a row. */
   const [run, setRun] = useState({ answers: 0, right: true, combo: 0 })
+  /** Forgotten or difficult cards, for the summary. */
+  const [hard, setHard] = useState<Card[]>([])
+  const [before, setBefore] = useState<Before | null>(null)
+  const heldReview = useHeldReview()
+  const canUndo = before !== null && (before.review === null || before.review === heldReview)
+  const [startedAt, setStartedAt] = useState(Date.now)
   const leaving = useRef(false)
   const [autoRead, setAutoRead] = useState(() => localStorage.getItem(AUTO_READ_KEY) === '1')
 
@@ -88,6 +111,7 @@ export function Study() {
     }
   }, [id, online])
   useEffect(() => stopSpeaking, [id])
+  useEffect(() => releaseReview, [id])
 
   const card = queue[index] as Card | undefined
   useCat(
@@ -152,6 +176,8 @@ export function Study() {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
+      const typing = (event.target as Element).closest?.('input, textarea')
+      if (event.key.toLowerCase() === 'z' && !dialog && !typing && !event.altKey) takeBack()
       if (dialog || !card || mode !== 'flip') return
       // The arrows belong to the volume or the menu while it is open.
       if (document.querySelector(':popover-open')) return
@@ -166,26 +192,30 @@ export function Study() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [card, dialog, flipped, index, leave, mode])
+  }, [card, dialog, flipped, index, leave, mode, before, canUndo])
 
   /** The next card does not wait for the server; the store saves in the background. */
   function record(rating: Rating) {
     if (!card) return
-    saveReview(card, rating)
+    const review = saveReview(card, rating)
     const rated = { ...card, is_due: rating === 'again' }
     setQueue((old) => {
       const next = old.map((c) => (c.id === card.id ? rated : c))
       // A forgotten card comes back at the end of this session.
       return rating === 'again' ? [...next, rated] : next
     })
-    count(rating)
+    count(rating, review)
   }
 
-  function count(rating: Rating) {
+  function count(rating: Rating, review: string | null = null) {
     const right = rating !== 'again'
     const combo = right ? run.combo + 1 : 0
     setRun({ answers: run.answers + 1, right, combo })
-    recordAnswer(right, combo)
+    const revert = recordAnswer(right, combo)
+    setBefore({ card: card!, queue, index, tally, run, hard, review, revert })
+    if (rating === 'again' || rating === 'hard') {
+      setHard((old) => (old.some((c) => c.id === card!.id) ? old : [...old, card!]))
+    }
     if (comboLevel(combo) > 0) feedback.combo(comboLevel(combo))
     setTally((old) => ({ ...old, [rating]: (old[rating] ?? 0) + 1 }))
   }
@@ -195,6 +225,22 @@ export function Study() {
     record(rating)
     feedback.rate(rating)
     leave(rating)
+  }
+
+  /** Back to the card that was answered last, as if it had no answer yet. */
+  function takeBack() {
+    if (!before || !canUndo || leaving.current) return
+    setBefore(null)
+    if (before.review && !undoReview(before.review, before.card)) return
+    before.revert()
+    feedback.flip()
+    setQueue(before.queue)
+    setTally(before.tally)
+    setRun(before.run)
+    setHard(before.hard)
+    setCameBack(true)
+    goTo(before.index)
+    setFlipped(mode === 'flip')
   }
 
   /** After a quiz or listening answer. */
@@ -211,6 +257,8 @@ export function Study() {
     patchCards(id, (cards) => cards.filter((c) => c.id !== card.id))
     const seen = queue.slice(0, index).filter((c) => c.id !== card.id).length
     setQueue(queue.filter((c) => c.id !== card.id))
+    setHard((old) => old.filter((c) => c.id !== card.id))
+    setBefore(null)
     setCameBack(false)
     goTo(seen)
   }
@@ -332,7 +380,19 @@ export function Study() {
                   />
                 </div>
 
-                <div className="mt-3 flex items-center justify-center gap-2">
+                <div className="relative mt-3 flex items-center justify-center gap-2">
+                  {canUndo && (
+                    <button
+                      className="btn btn-plain absolute left-0 animate-pop rounded-full px-3"
+                      disabled={busy}
+                      aria-label="Hoàn tác lần chấm vừa rồi"
+                      title="Hoàn tác lần chấm vừa rồi (phím Z)"
+                      onClick={takeBack}
+                    >
+                      <Icon name="undo" />
+                      <span className="max-sm:hidden">Hoàn tác</span>
+                    </button>
+                  )}
                   <button
                     className="btn btn-plain rounded-full px-4"
                     disabled={index === 0}
@@ -409,13 +469,21 @@ export function Study() {
                     onDone={finish}
                   />
                 )}
-                <button
-                  className="btn btn-plain mt-2 w-full text-on-fill"
-                  disabled={busy}
-                  onClick={() => goTo(index + 1)}
-                >
-                  Bỏ qua thẻ này
-                </button>
+                <div className="mt-2 flex">
+                  {canUndo && (
+                    <button className="btn btn-plain flex-1 text-on-fill" onClick={takeBack}>
+                      <Icon name="undo" />
+                      Hoàn tác
+                    </button>
+                  )}
+                  <button
+                    className="btn btn-plain flex-1 text-on-fill"
+                    disabled={busy}
+                    onClick={() => goTo(index + 1)}
+                  >
+                    Bỏ qua thẻ này
+                  </button>
+                </div>
               </div>
             )}
           </>
@@ -430,14 +498,28 @@ export function Study() {
               <p className="title mx-auto w-fit text-4xl">
                 {queue.length > 0 ? 'Đã xem hết thẻ' : 'Không có thẻ nào để học'}
               </p>
-              <Result tally={tally} />
-              <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+              <Result
+                tally={tally}
+                hard={hard.map((c) => (reverse ? c.back : c.front))}
+                startedAt={startedAt}
+              />
+              {canUndo && (
+                <button className="btn btn-plain mt-2" onClick={takeBack}>
+                  <Icon name="undo" />
+                  Hoàn tác lần chấm cuối
+                </button>
+              )}
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                 {queue.length > 0 && (
                   <button
                     className="btn btn-primary min-h-12 flex-1"
                     onClick={() => {
                       setQueue(inOrder(queue.filter((c, i) => queue.indexOf(c) === i)))
                       setTally({})
+                      setHard([])
+                      setBefore(null)
+                      releaseReview()
+                      setStartedAt(Date.now())
                       setRun({ answers: 0, right: true, combo: 0 })
                       setCameBack(false)
                       goTo(0)
@@ -479,11 +561,13 @@ export function Study() {
                   if (dialog === 'add') {
                     const added = await api.createCard(id, crypto.randomUUID(), text)
                     setQueue((old) => [...old, added])
+                    setBefore(null)
                     patchCards(id, (cards) => [...cards, added])
                   } else if (card) {
                     const saved = await api.updateCard(card.id, text)
                     const replace = (old: Card[]) => old.map((c) => (c.id === saved.id ? saved : c))
                     setQueue(replace)
+                    setBefore(null)
                     patchCards(id, replace)
                   }
                   close()

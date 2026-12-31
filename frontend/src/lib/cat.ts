@@ -1,7 +1,7 @@
 // What the pages tell the cat: how it feels, and how far it has walked along its perch.
 import { useEffect, useSyncExternalStore } from 'react'
 
-export type Mood = 'calm' | 'happy' | 'oops' | 'asleep' | 'held'
+export type Mood = 'calm' | 'happy' | 'oops' | 'asleep' | 'held' | 'waiting'
 
 interface Told {
   mood: Mood

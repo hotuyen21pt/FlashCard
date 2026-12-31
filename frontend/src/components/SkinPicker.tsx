@@ -1,6 +1,8 @@
 import { useId, type ReactNode } from 'react'
-import { setAnimal, setSkin, setWeather, SKINS, useLook } from '../lib/look'
+import { setAnimal, setSkin, setWeather, SKINS, toggleWear, useLook } from '../lib/look'
 import { ANIMALS } from '../lib/pets'
+import { useLongest, WEARS } from '../lib/progress'
+import { useWears } from '../lib/wears'
 import { Animal } from './Animal'
 import { Icon } from './Icon'
 
@@ -8,6 +10,8 @@ import { Icon } from './Icon'
 export function SkinPicker() {
   const id = useId()
   const look = useLook()
+  const longest = useLongest()
+  const wears = useWears()
   return (
     <>
       <button
@@ -64,7 +68,12 @@ export function SkinPicker() {
                 checked={look.cat && look.animal === kind}
                 onChoose={() => setAnimal(kind.id)}
               >
-                <Animal kind={kind} mood="calm" className="mt-2 h-9 w-11" />
+                <Animal
+                  kind={kind}
+                  mood="calm"
+                  wears={look.animal === kind ? wears : []}
+                  className="mt-2 h-9 w-11"
+                />
               </Companion>
             ))}
             <Companion label="Không" checked={!look.cat} onChoose={() => setAnimal(null)}>
@@ -74,6 +83,39 @@ export function SkinPicker() {
             </Companion>
           </div>
         </fieldset>
+        {look.cat && (
+          <fieldset className="mt-1 border-t border-line pt-1">
+            <legend className="float-left w-full px-3 pb-1 pt-2 text-sm font-medium text-muted">
+              Phụ kiện, có khi học đều nhiều ngày
+            </legend>
+            <div className="clear-left grid grid-cols-2">
+              {WEARS.map(({ id: wear, name, days }) => {
+                const earned = longest >= days
+                return (
+                  <label
+                    key={wear}
+                    className={`btn btn-plain justify-start gap-2 px-3 ${earned ? '' : 'text-muted'}`}
+                  >
+                    {earned ? (
+                      <input
+                        type="checkbox"
+                        className="size-5 shrink-0 accent-(--accent)"
+                        checked={wears.includes(wear)}
+                        onChange={() => toggleWear(wear)}
+                      />
+                    ) : (
+                      <Icon name="lock" />
+                    )}
+                    <span className="text-left leading-tight">
+                      {name}
+                      {!earned && <span className="block text-xs">{days} ngày liền</span>}
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+        )}
         <div className="mt-1 border-t border-line pt-1">
           <label className="btn btn-plain w-full justify-start px-3">
             <input
@@ -82,7 +124,7 @@ export function SkinPicker() {
               checked={look.weather}
               onChange={(e) => setWeather(e.target.checked)}
             />
-            Hoa, lá, tuyết rơi
+            Hoa, lá, tuyết và đèn lễ
           </label>
         </div>
       </div>

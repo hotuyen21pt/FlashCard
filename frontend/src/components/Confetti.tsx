@@ -1,13 +1,13 @@
 import { useState, type CSSProperties } from 'react'
 
-const COLORS = ['#e5484d', '#3b82d6', '#2f9e6e', '#8b6be0', '#f2b01e', '#17a2b8']
+const COLORS = ['#c9a14e', '#e3cf9d', '#8fa899', '#6f8697', '#b98a78', '#d9d4c7']
 
 const between = (min: number, max: number) => min + Math.random() * (max - min)
 
 /** Little paper cards that fall once. */
 export function Confetti() {
   const [pieces] = useState(() =>
-    Array.from({ length: 44 }, (_, i) => ({
+    Array.from({ length: 30 }, (_, i) => ({
       left: `${between(0, 100)}%`,
       background: COLORS[i % COLORS.length],
       '--drift': `${between(-90, 90)}px`,

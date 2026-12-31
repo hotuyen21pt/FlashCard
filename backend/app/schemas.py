@@ -104,6 +104,21 @@ class Plant(BaseModel):
     last: date
 
 
+# When a setting was changed, in milliseconds, so that the newest of all devices counts.
+ChangedAt = Annotated[int, Field(ge=0, le=10_000_000_000_000)]
+
+
+class Shelf(BaseModel):
+    order: Annotated[list[uuid.UUID], Field(max_length=500)]
+    pinned: Annotated[list[uuid.UUID], Field(max_length=500)]
+    at: ChangedAt
+
+
+class Goal(BaseModel):
+    cards: Annotated[int, Field(ge=1, le=1000)]
+    at: ChangedAt
+
+
 class ProgressIn(BaseModel):
     """What one device has studied. Kept in step with frontend/src/lib/progress.ts."""
 
@@ -115,6 +130,8 @@ class ProgressIn(BaseModel):
     badges: Annotated[dict[BadgeId, date], Field(max_length=50)]
     tree_days: Count
     tree_last: date | None
+    shelf: Shelf | None = None
+    goal: Goal | None = None
 
 
 class ProgressOut(BaseModel):
@@ -131,6 +148,7 @@ class CardOut(BaseModel):
     back: str
     due_on: date
     is_due: bool
+    interval_days: int
     entry: WordEntry | None
 
 

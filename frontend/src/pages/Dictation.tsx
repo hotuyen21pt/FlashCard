@@ -59,7 +59,7 @@ export function Dictation() {
         left={
           <>
             <div className="cover notebook-cover flex items-center gap-3 px-5 pb-8 pt-8 sm:px-8">
-              <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-accent shadow-md">
                 <Icon name="headphones" />
               </span>
               <h1 className="title text-4xl sm:text-5xl">Chép chính tả</h1>
