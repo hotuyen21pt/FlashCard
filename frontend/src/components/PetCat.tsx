@@ -10,8 +10,9 @@ import {
 import { useLocation } from 'react-router'
 import {
   FLOOR,
-  PATCH,
+  OWN_SHELF,
   pageKind,
+  PERCHES,
   readSpot,
   saveSpot,
   useTold,
@@ -31,16 +32,21 @@ const REST_MS = 45_000
 const STEP = 0.12
 /** A perch a little above the feet still counts: nobody aims exactly. */
 const REACH = 26
-/** It never falls further than this: with nothing below, it lands on a patch of grass. */
-const MAX_FALL = 90
-const PATCH_FALL = 36
+/** From anywhere in the bookcase the next plank is within this. */
+const MAX_FALL = 280
+/** With no plank below, it falls only a little and gets a small shelf of its own. */
+const OWN_FALL = 36
+/** Or it lands on the edge of the screen, when that is this close. */
+const FLOOR_REACH = 90
+/** Here it stays where it was on the screen when the page opened. */
+const STUDY = pageKind('/decks/00000000-0000-0000-0000-000000000000/study')
 
 interface Place {
   x: number
   y: number
   /** On the floor it stays at the bottom of the screen; elsewhere it scrolls with the page. */
   fixed: boolean
-  grass?: boolean
+  ownShelf?: boolean
   /** Walk there instead of being there at once. */
   walk?: boolean
 }
@@ -54,8 +60,8 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 function placeOn(el: HTMLElement | null, { perch, at, y = 1 }: Spot): Place {
   if (!el) {
     const room = document.documentElement.clientWidth - WIDTH
-    if (perch === PATCH) {
-      return { x: at * room, y: y * (innerHeight - HEIGHT), fixed: true, grass: true }
+    if (perch === OWN_SHELF) {
+      return { x: at * room, y: y * (innerHeight - HEIGHT), fixed: true, ownShelf: true }
     }
     return { x: at * room, y: innerHeight - HEIGHT, fixed: true }
   }
@@ -88,7 +94,7 @@ function Pet({ kind }: { kind: Kind }) {
     const all = perches()
     const chosen = readSpot(page)
     const found = all.find((el) => el.dataset.perch === chosen?.perch)
-    if (chosen && (found || chosen.perch === FLOOR || chosen.perch === PATCH)) {
+    if (chosen && (found || chosen.perch === FLOOR || chosen.perch === OWN_SHELF)) {
       spot.current = chosen
       setPlace(placeOn(found ?? null, chosen))
       return
@@ -102,18 +108,42 @@ function Pet({ kind }: { kind: Kind }) {
     setPlace({ ...placeOn(home ?? null, spot.current), walk })
   }, [page, told])
 
+  // Where it is on the screen. Not measured when the page changes: by then the new page
+  // is there, and may have scrolled.
+  const last = useRef({ page, place, scrollX, scrollY })
+  useEffect(() => {
+    const scrolled = () => Object.assign(last.current, { scrollX, scrollY })
+    window.addEventListener('scroll', scrolled, { passive: true })
+    return () => window.removeEventListener('scroll', scrolled)
+  }, [])
+
   // Before the paint, so that a page change carries the cat along.
-  useLayoutEffect(settle, [settle])
+  useLayoutEffect(() => {
+    const before = last.current
+    if (page === STUDY && before.page !== page && before.place) {
+      const { x, y, fixed } = before.place
+      const across = (fixed ? x : x - before.scrollX) / (innerWidth - WIDTH)
+      const down = (fixed ? y : y - before.scrollY) / (innerHeight - HEIGHT)
+      saveSpot(page, { perch: OWN_SHELF, at: clamp(across, 0, 1), y: clamp(down, 0, 1) })
+    }
+    last.current = { ...before, page, scrollX, scrollY }
+    settle()
+  }, [settle, page])
+  useLayoutEffect(() => {
+    last.current.place = place
+  }, [place])
   useEffect(() => {
     // The page grows when its content arrives, and the perch moves with it.
     const watcher = new ResizeObserver(settle)
     watcher.observe(document.getElementById('root')!)
     window.addEventListener('resize', settle)
+    window.addEventListener(PERCHES, settle)
     // A perch that slid into place is only now where it stays.
     document.addEventListener('animationend', settle)
     return () => {
       watcher.disconnect()
       window.removeEventListener('resize', settle)
+      window.removeEventListener(PERCHES, settle)
       document.removeEventListener('animationend', settle)
     }
   }, [settle])
@@ -159,10 +189,12 @@ function Pet({ kind }: { kind: Kind }) {
   function up() {
     if (!start.current) return
     start.current = null
+    // Or the space bar would stroke it instead of turning the card.
+    body.current?.blur()
     if (moved.current) drop()
   }
 
-  /** It falls onto a perch or the edge of the screen just below, or else onto its own grass. */
+  /** It falls onto a perch or the edge of the screen just below, or else onto its own shelf. */
   function drop() {
     setHeld(false)
     const box = body.current!.getBoundingClientRect()
@@ -181,10 +213,10 @@ function Pet({ kind }: { kind: Kind }) {
     const left = box.left - (below?.box.left ?? 0)
     const at = room > 0 ? clamp(left / room, 0, 1) : 0.5
     if (below) put({ perch: below.el.dataset.perch!, at })
-    else if (box.bottom + MAX_FALL >= innerHeight) put({ perch: FLOOR, at })
+    else if (box.bottom + FLOOR_REACH >= innerHeight) put({ perch: FLOOR, at })
     else {
-      const y = (box.top + PATCH_FALL) / (innerHeight - HEIGHT)
-      put({ perch: PATCH, at, y: clamp(y, 0, 1) })
+      const y = (box.top + OWN_FALL) / (innerHeight - HEIGHT)
+      put({ perch: OWN_SHELF, at, y: clamp(y, 0, 1) })
     }
     // The jump from the hand to the perch is already done in the layout; this shows it.
     requestAnimationFrame(() => {
@@ -232,10 +264,24 @@ function Pet({ kind }: { kind: Kind }) {
     event.stopPropagation()
     const now = spot.current ?? { perch: FLOOR, at: 0.5 }
     if (side) return put({ ...now, at: clamp(now.at + side * STEP, 0, 1) })
-    const names = [...perches().map((el) => el.dataset.perch!), FLOOR]
-    const from = now.perch === PATCH ? names.length - 1 : names.indexOf(now.perch)
-    const next = clamp(from + jump!, 0, names.length - 1)
-    put({ ...now, perch: names[next] })
+    const all = perches()
+      .map((el) => ({ name: el.dataset.perch!, top: el.getBoundingClientRect().top }))
+      .sort((a, b) => a.top - b.top)
+    const names = [...all.map(({ name }) => name), FLOOR]
+    const from = names.indexOf(now.perch)
+    const feet = body.current!.getBoundingClientRect().bottom
+    // On its own shelf or the floor, the next one is the nearest above or below.
+    const above = all.filter(({ top }) => top < feet - 2).length
+    const next =
+      now.perch === FLOOR || from < 0
+        ? jump! < 0
+          ? above - 1
+          : from < 0
+            ? above
+            : from
+        : from + jump!
+    put({ ...now, perch: names[clamp(next, 0, names.length - 1)] })
+    requestAnimationFrame(() => body.current?.scrollIntoView({ block: 'nearest' }))
   }
 
   if (!place) return null
@@ -261,17 +307,7 @@ function Pet({ kind }: { kind: Kind }) {
       onClick={click}
       onKeyDown={keyDown}
     >
-      {place.grass && !held && (
-        <svg aria-hidden="true" viewBox="0 0 80 18" className="pet-grass">
-          <path d="M2 10C14 3 66 3 78 10 72 20 8 20 2 10z" fill="var(--hill-near)" />
-          <path
-            d="M10 8 8 2M15 7l1-6M66 7l-1-6M71 8l3-5"
-            stroke="var(--tree)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
+      {place.ownShelf && !held && <span aria-hidden="true" className="own-shelf" />}
       <Animal
         key={`${told.key}-${petted}-${mood}`}
         kind={kind}

@@ -765,11 +765,6 @@
       --size: 0.88;
     }
   }
-  @media (width >= 40rem) {
-    .bookcase {
-      --size: 1.08;
-    }
-  }
   /* The board on top, a little wider than the case. The cat can sit on it. */
   .bookcase-top {
     @apply absolute -inset-x-1.5 top-0 h-3 rounded-sm;
@@ -794,7 +789,7 @@
     left: auto;
   }
   .tier {
-    @apply flex items-end gap-x-1 px-1.5;
+    @apply relative flex items-end gap-x-1 px-1.5;
     background:
       linear-gradient(var(--wood) 60%, var(--wood-dark) 60%) 0 100% / 100% var(--plank) no-repeat,
       linear-gradient(rgb(0 0 0 / 0.24), transparent 2.25rem),
@@ -805,6 +800,10 @@
         rgb(0 0 0 / 0.16)
       ),
       var(--back);
+  }
+  .plank {
+    @apply pointer-events-none absolute inset-x-0 bottom-0;
+    height: var(--plank);
   }
   .tier-low {
     --row: 9.5rem;
@@ -827,43 +826,60 @@
     @apply relative;
     width: calc(var(--thick) * var(--size));
   }
-  /* Old bindings: quiet leather and cloth, gold lines, and a paper label with black text. */
+  /* Cloth in the soft, flat colours of the scenery, with the name printed on it. */
   .binding {
-    --gold: #cfae6d;
-    --board: oklch(from var(--accent) 0.43 0.045 h);
-    --lines:
-      linear-gradient(var(--gold) 0 0) 0 0.5rem / 100% 2px no-repeat,
-      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.5rem) / 100% 2px no-repeat;
-    background: var(--lines), var(--round, linear-gradient(transparent 0 0)), var(--board);
+    --cloth: oklch(from var(--accent) 0.8 0.062 h);
+    --tone: oklch(from var(--accent) 0.68 0.075 h);
+    --pale: oklch(from var(--accent) 0.94 0.022 h);
+    --mark: oklch(from var(--accent) 0.42 0.09 h);
+    --print: #111111;
+    --edge-light: rgb(255 255 255 / 0.28);
+    color: var(--print);
+    background: var(--round, linear-gradient(transparent 0 0)), var(--pattern, none), var(--cloth);
   }
-  /* Linen, with threads. */
-  .binding[data-binding='cloth'] {
-    --board:
-      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px),
-      oklch(from var(--accent) 0.62 0.04 h);
-    --gold: #f1e6cd;
+  [data-theme='dark'] .binding {
+    --cloth: oklch(from var(--accent) 0.45 0.055 h);
+    --tone: oklch(from var(--accent) 0.35 0.05 h);
+    --pale: oklch(from var(--accent) 0.54 0.055 h);
+    --mark: #f6f1e6;
+    --print: #ffffff;
+    --edge-light: rgb(255 255 255 / 0.1);
   }
-  /* Darker, with double lines. */
-  .binding[data-binding='gilt'] {
-    --board: oklch(from var(--accent) 0.33 0.04 h);
-    --lines:
-      linear-gradient(var(--gold) 0 0) 0 0.35rem / 100% 1px no-repeat,
-      linear-gradient(var(--gold) 0 0) 0 0.6rem / 100% 2px no-repeat,
-      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.6rem) / 100% 2px no-repeat,
-      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.35rem) / 100% 1px no-repeat;
+  /* A broad and a thin band at both ends. */
+  .binding[data-binding='bands'] {
+    --pattern:
+      linear-gradient(var(--tone) 0 0) 0 0.5rem / 100% 0.4rem no-repeat,
+      linear-gradient(var(--pale) 0 0) 0 1.05rem / 100% 2px no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 100% / 100% 0.5rem no-repeat;
+  }
+  /* The ends in a deeper cloth. */
+  .binding[data-binding='sash'] {
+    --pattern:
+      linear-gradient(var(--pale) 0 0) 0 0.85rem / 100% 2px no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 0 / 100% 0.85rem no-repeat,
+      linear-gradient(var(--pale) 0 0) 0 calc(100% - 2.65rem) / 100% 2px no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 100% / 100% 2.65rem no-repeat;
+  }
+  /* A dotted strip at the top. */
+  .binding[data-binding='dots'] {
+    --pattern:
+      radial-gradient(circle, var(--pale) 1.6px, transparent 2.1px) 50% 0.15rem / 0.55rem 0.55rem
+        repeat-x,
+      radial-gradient(circle, var(--pale) 1.6px, transparent 2.1px) calc(50% + 0.275rem) 0.5rem /
+        0.55rem 0.55rem repeat-x,
+      linear-gradient(var(--tone) 0 0) 0 0 / 100% 1.15rem no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 100% / 100% 0.35rem no-repeat;
   }
   .spine {
     --round: linear-gradient(
       90deg,
-      rgb(0 0 0 / 0.34),
-      transparent 20%,
-      rgb(255 255 255 / 0.16) 36%,
-      transparent 58%,
-      rgb(0 0 0 / 0.3)
+      var(--edge-light) 0.3rem,
+      transparent 0.3rem calc(100% - 0.35rem),
+      rgb(20 30 50 / 0.13) calc(100% - 0.35rem)
     );
-    @apply relative flex flex-col items-center gap-1.5 rounded-t-[0.3rem] rounded-b-xs px-1.5 pb-4 pt-4;
+    @apply relative flex flex-col items-center gap-1.5 rounded-t-lg rounded-b-xs px-1 pb-3 pt-6;
     height: calc(var(--tall) * var(--size));
-    box-shadow: 2px 0 4px rgb(0 0 0 / 0.22);
+    box-shadow: 1px 0 3px rgb(31 42 68 / 0.2);
     transition: translate 0.3s var(--ease-spring);
   }
 
@@ -895,21 +911,17 @@
   .book-cover {
     --round: linear-gradient(
       90deg,
-      rgb(0 0 0 / 0.3),
-      rgb(255 255 255 / 0.14) 4%,
-      rgb(0 0 0 / 0.22) 8%,
-      transparent 12%
+      var(--edge-light) 5%,
+      rgb(20 30 50 / 0.14) 5% 6%,
+      transparent 6%
     );
-    @apply flex flex-col items-center justify-between rounded-r-md px-[14%] pb-[16%] pt-[22%];
+    @apply flex flex-col items-center justify-between rounded-r-md px-[14%] pb-[20%] pt-[24%];
   }
   .book-cover .spine-mark {
-    @apply size-14;
+    @apply size-24 p-5;
   }
   .book-cover-label {
-    @apply flex w-full flex-col items-center gap-1 rounded-sm bg-[#f7efdd] px-3 py-5 text-center text-[#111111] [overflow-wrap:anywhere];
-    box-shadow:
-      inset 0 0 0 4px #f7efdd,
-      inset 0 0 0 5px #cbb488;
+    @apply flex w-full flex-col items-center gap-2 text-center [overflow-wrap:anywhere];
   }
   .book-sheet {
     @apply rounded-r-md bg-paper;
@@ -927,22 +939,20 @@
     opacity: 0;
   }
   .spine-label {
-    @apply flex min-h-0 w-full flex-1 flex-col items-center gap-1 rounded-[2px] bg-[#f7efdd] py-1.5 text-[#111111];
-    box-shadow:
-      inset 0 0 0 2px #f7efdd,
-      inset 0 0 0 3px #cbb488;
+    @apply flex min-h-0 w-full flex-1 flex-col items-center gap-1.5;
   }
   .spine-mark {
-    @apply size-5 shrink-0;
-    color: var(--gold);
+    @apply size-7 shrink-0 rounded-full p-1;
+    color: var(--mark);
+    background: var(--pale);
   }
   .spine-title {
     @apply flex min-h-0 flex-1 items-center overflow-hidden text-center font-display font-bold leading-[1.1];
-    font-size: calc(0.9375rem * var(--size));
+    font-size: calc(1.0625rem * var(--size));
     writing-mode: vertical-rl;
   }
   .spine-title-long {
-    font-size: calc(0.75rem * var(--size));
+    font-size: calc(0.8125rem * var(--size));
   }
   .due-slip {
     @apply absolute bottom-[calc(100%-0.5rem)] left-1/2 flex h-13 w-11 -translate-x-1/2 flex-col items-center gap-0.5 rounded-t-md border border-b-0 border-[#d8c9a8] bg-[#fffaf0] pt-1.5 text-[#111111] transition-transform duration-300 ease-spring;
@@ -1108,8 +1118,21 @@
     view-transition-name: pet;
     -webkit-touch-callout: none;
   }
-  .pet-grass {
-    @apply absolute -inset-x-3 -bottom-2.5 w-20 max-w-none;
+  /* A small board on the wall, with two brackets. */
+  .own-shelf {
+    @apply absolute -inset-x-2.5 top-[calc(100%-2px)] h-2 rounded-sm;
+    background: linear-gradient(var(--wood) 60%, var(--wood-dark) 60%);
+    box-shadow: 0 4px 6px rgb(31 42 68 / 0.3);
+  }
+  .own-shelf::before,
+  .own-shelf::after {
+    @apply absolute left-2.5 top-full h-2 w-1.5 rounded-b-sm;
+    background: var(--wood-dark);
+    content: '';
+  }
+  .own-shelf::after {
+    right: 0.625rem;
+    left: auto;
   }
   .companion {
     @apply relative flex min-h-11 cursor-pointer flex-col items-center gap-0.5 rounded-lg border-2 border-transparent px-0.5 pb-1 text-xs font-medium hover:bg-accent-soft has-checked:border-(--accent) has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-(--accent);

@@ -34,12 +34,18 @@ export function useCat(mood: Mood, key: string | number = '', walk?: number) {
   useEffect(() => () => tell(CALM), [])
 }
 
+/** For a page whose perches come and go without a change of its size. */
+export const PERCHES = 'perches'
+export function perchesChanged() {
+  window.dispatchEvent(new Event(PERCHES))
+}
+
 // ---- Where the user put it, for each kind of page ----
 
 const KEY = 'flashcard.catSpots'
 /**
  * The name of a perch on the page (or the floor), and how far along it: 0 to 1.
- * On its own patch of grass, y says how far down the screen that is: 0 to 1.
+ * On its own small shelf, y says how far down the screen that is: 0 to 1.
  */
 export interface Spot {
   perch: string
@@ -47,7 +53,7 @@ export interface Spot {
   y?: number
 }
 export const FLOOR = 'floor'
-export const PATCH = 'patch'
+export const OWN_SHELF = 'own'
 
 /** All decks share one spot, and so do all study screens. */
 export const pageKind = (path: string) => path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/, 'id')

@@ -24,10 +24,10 @@ const SHORT_NAME = 12
 /** More cards make a thicker book. Height and binding only vary, so the row looks real. */
 function sizeOf(deck: Deck) {
   const thick = Math.min(70, 54 + deck.card_count * 0.4)
-  const tall = 150 + (parseInt(deck.id.slice(-4), 16) % 5) * 8
+  const tall = 166 + (parseInt(deck.id.slice(-4), 16) % 5) * 4
   return { '--thick': `${thick}px`, '--tall': `${tall}px` } as CSSProperties
 }
-const BINDINGS = ['leather', 'cloth', 'gilt']
+const BINDINGS = ['bands', 'sash', 'dots']
 export const bindingOf = (deck: Deck) => BINDINGS[parseInt(deck.id.slice(-5), 16) % BINDINGS.length]
 
 export function BookMark({ deck }: { deck: Deck }) {
@@ -55,7 +55,7 @@ function SpineText({ deck }: { deck: Deck }) {
         <span className={`spine-title ${name.length > SHORT_NAME ? 'spine-title-long' : ''}`}>
           {name.length > MAX_NAME ? `${name.slice(0, MAX_NAME)}…` : name}
         </span>
-        <span className="text-[0.6875rem] font-semibold leading-none">{deck.card_count}</span>
+        <span className="text-xs font-semibold leading-none">{deck.card_count}</span>
       </span>
       <BookMark deck={deck} />
     </>
@@ -171,9 +171,9 @@ const ORNAMENTS = [
   <>
     <path d="M58 46h6a7 7 0 010 14h-6" fill="none" stroke="#8fa9ad" strokeWidth="4" />
     <path d="M28 40h31v18a8 8 0 01-8 8H36a8 8 0 01-8-8z" fill="#8fa9ad" />
-    <path d="M10 66h62v11H10z" fill="#5d6b62" />
-    <path d="M4 77h70v11H4z" fill="#6e5348" />
-    <path d="M18 66v11M62 66v11M13 77v11M64 77v11" stroke="#c9a968" strokeWidth="2" />
+    <path d="M10 66h62v11H10z" fill="#9db8a4" />
+    <path d="M4 77h70v11H4z" fill="#c99a92" />
+    <path d="M18 66v11M62 66v11M13 77v11M64 77v11" stroke="#f7efdd" strokeWidth="2.5" />
   </>,
   // A globe.
   <>
@@ -186,6 +186,11 @@ const ORNAMENTS = [
     />
   </>,
 ]
+/** The wood of a tier: the ground for the companion. */
+export function Plank({ name }: { name: string }) {
+  return <li aria-hidden="true" className="plank" data-perch={name} />
+}
+
 export function Ornament({ kind }: { kind: number }) {
   return (
     <li aria-hidden="true" className="shelf-item shelf-ornament">

@@ -10,6 +10,7 @@ import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon, type IconName } from '../components/Icon'
+import { SearchField } from '../components/SearchField'
 import { Skeleton } from '../components/Skeleton'
 import { Sounds } from '../components/WordDetails'
 import { StudyOptions } from '../components/StudyOptions'
@@ -192,19 +193,13 @@ export function DeckPage() {
                 )}
                 {total >= SEARCH_FROM && (
                   <div className="px-2 pt-6 sm:px-4 lg:pt-5">
-                    <label className="relative block">
-                      <span className="sr-only">Tìm thẻ trong bộ này</span>
-                      <span className="pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center text-muted">
-                        <Icon name="search" />
-                      </span>
-                      <input
-                        type="search"
-                        className="field rounded-none border-0 border-b bg-transparent pl-11"
-                        placeholder={`Tìm trong ${total} thẻ`}
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                      />
-                    </label>
+                    <SearchField
+                      label="Tìm thẻ trong bộ này"
+                      placeholder={`Tìm trong ${total} thẻ`}
+                      value={query}
+                      onChange={setQuery}
+                      className="rounded-none border-0 border-b bg-transparent"
+                    />
                     {wanted && detail && (
                       <p role="status" className="mt-2 text-sm font-medium">
                         {cards.length > 0

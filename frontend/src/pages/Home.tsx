@@ -1,18 +1,28 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { OwnTree, TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
-import { Book, DeskCalendar, Headphones, NewBook, Ornament, ShelfThing } from '../components/Shelf'
+import {
+  Book,
+  DeskCalendar,
+  Headphones,
+  NewBook,
+  Ornament,
+  Plank,
+  ShelfThing,
+} from '../components/Shelf'
+import { SearchField } from '../components/SearchField'
 import { SkinPicker } from '../components/SkinPicker'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
 import { accent } from '../lib/accent'
-import { useCat } from '../lib/cat'
+import { perchesChanged, useCat } from '../lib/cat'
+import { searchable } from '../lib/diff'
 import { deckName } from '../lib/format'
 import { useMedia } from '../lib/media'
 import { syncProgress, useProgress } from '../lib/progress'
@@ -28,7 +38,7 @@ import {
 
 /** What fits on one tier, on a phone and on wider screens. */
 const PER_TIER = [4, 7]
-const MIN_TIERS = 2
+const MIN_TIERS = 3
 
 /** The books spread evenly, so that no tier stays empty while another is full. */
 function tiersOf(decks: Deck[], perTier: number) {
@@ -39,12 +49,23 @@ function tiersOf(decks: Deck[], perTier: number) {
   return Array.from({ length: count }, (_, i) => places.slice(i * size, (i + 1) * size))
 }
 
+/** What was found stands together, from the first tier on. */
+function tiersFound(decks: Deck[], perTier: number) {
+  const count = Math.max(MIN_TIERS, Math.ceil(decks.length / perTier))
+  return Array.from({ length: count }, (_, i) => decks.slice(i * perTier, (i + 1) * perTier))
+}
+
 export function Home() {
   const navigate = useNavigate()
   const decks = useDecks()
-  const [rise] = useState(decks === null ? 'animate-rise' : '')
+  const [rise, setRise] = useState(decks === null ? 'animate-rise' : '')
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
+  const [query, setQuery] = useState('')
+  const wanted = searchable(query)
+  const found = decks?.filter((deck) => searchable(deckName(deck)).includes(wanted)) ?? []
+  // The companion may sit on a book that is not shown now.
+  useLayoutEffect(perchesChanged, [wanted])
 
   // Again when the connection comes back.
   const online = useOnline()
@@ -120,6 +141,34 @@ export function Home() {
                     </p>
                   </div>
                 )}
+                {decks.length > 0 && (
+                  <form
+                    role="search"
+                    className="mt-6 max-w-md"
+                    onSubmit={(event) => {
+                      event.preventDefault()
+                      if (wanted && found.length > 0) navigate(`/decks/${found[0].id}`)
+                    }}
+                  >
+                    <SearchField
+                      label="Tìm sách theo tên"
+                      placeholder="Tìm sách theo tên"
+                      value={query}
+                      onChange={(value) => {
+                        setQuery(value)
+                        // Books that come back are simply there.
+                        setRise('')
+                      }}
+                      className="rounded-full"
+                    />
+                    <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
+                      {wanted &&
+                        (found.length > 0
+                          ? `Tìm thấy ${found.length} cuốn`
+                          : 'Không có cuốn nào khớp')}
+                    </p>
+                  </form>
+                )}
               </section>
               <section className="bookcase" aria-label="Kệ sách">
                 {/* The companion sits here until someone moves it: in sight, and clear of the text. */}
@@ -129,19 +178,22 @@ export function Home() {
                   data-perch="case"
                   data-perch-at={wide ? 0.2 : 0.9}
                 />
-                {tiersOf(decks, perTier).map((places, i) => (
-                  <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
-                    {places.map((deck) =>
-                      deck ? (
-                        <Book key={deck.id} deck={deck} className={rise} />
-                      ) : (
-                        <NewBook key="new" onClick={() => setCreating(true)} />
-                      ),
-                    )}
-                    {perTier - places.length >= 2 && <Ornament kind={i} />}
-                    {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
-                  </ul>
-                ))}
+                {(wanted ? tiersFound(found, perTier) : tiersOf(decks, perTier)).map(
+                  (places, i) => (
+                    <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
+                      {places.map((deck) =>
+                        deck ? (
+                          <Book key={deck.id} deck={deck} className={rise} />
+                        ) : (
+                          <NewBook key="new" onClick={() => setCreating(true)} />
+                        ),
+                      )}
+                      {perTier - places.length >= 2 && <Ornament kind={i} />}
+                      {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
+                      <Plank name={`tier-${i}`} />
+                    </ul>
+                  ),
+                )}
                 <ul className="tier tier-low" aria-label="Góc học thêm">
                   <ShelfThing to="/dictation" label="Chép chính tả">
                     <Headphones />
@@ -149,10 +201,7 @@ export function Home() {
                   <ShelfThing to="/journey" label="Hành trình">
                     <DeskCalendar streak={streak} />
                   </ShelfThing>
-                  {/* A free place for the companion. */}
-                  <li aria-hidden="true" className="shelf-item min-w-0 flex-1 shrink">
-                    <span className="w-full" data-perch="shelf" />
-                  </li>
+                  <Plank name="tier-low" />
                 </ul>
               </section>
             </div>
