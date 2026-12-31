@@ -69,6 +69,20 @@ export function GrowingTree() {
   )
 }
 
+/** The tree by itself, next to its caption. A seedling is shown larger. */
+export function OwnTree() {
+  const small = useProgress().tree.days < STAGES[2]
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={small ? '-45 -72 90 86' : '-95 -205 190 220'}
+      className={`shrink-0 ${small ? 'h-20' : 'h-32'}`}
+    >
+      <GrowingTree />
+    </svg>
+  )
+}
+
 export function TreeCaption() {
   const { days, week, grewToday, resting } = useProgress().tree
   const hint =

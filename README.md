@@ -68,7 +68,7 @@ Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. 
 - Trang chủ là một tủ sách nhiều tầng (`components/Shelf.tsx`): mỗi bộ thẻ là một cuốn sách, gáy dày theo số thẻ, thẻ cần ôn nhô ra ở đầu sách. Sách được chia đều cho các tầng, tầng cuối là chép chính tả và hành trình.
 - Bộ thẻ, chép chính tả và hành trình là một cuốn sổ mở (`components/Notebook.tsx`).
 - Chọn một cuốn sách thì nó bay khỏi kệ, xoay bìa ra rồi mở trang (`components/OpeningBook.tsx`). Chạm hoặc bấm phím để bỏ qua. Máy bật chế độ giảm chuyển động thì trang đổi ngay.
-- Con mèo (`components/PetCat.tsx`) có trên mọi trang. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ở gần nhất bên dưới, hoặc xuống đáy màn hình. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
+- Con vật đồng hành (`components/PetCat.tsx`) có trên mọi trang; chọn con khác ở nút bảng màu, danh sách trong `lib/pets.ts`. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ngay bên dưới, hoặc xuống một mảng cỏ nhỏ của nó. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
 
 ## Chép chính tả
 

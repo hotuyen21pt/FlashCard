@@ -749,7 +749,7 @@
     --plank: 0.85rem;
     --side: 0.7rem;
     --back: color-mix(in oklab, var(--wood), white 58%);
-    @apply relative -mx-2 mb-4 rounded-t-lg sm:mx-0;
+    @apply relative z-1 -mx-2 rounded-t-lg sm:mx-0;
     padding: 1rem var(--side) 0;
     background:
       linear-gradient(90deg, rgb(255 255 255 / 0.22), transparent 0.25rem) 0 0 / var(--side) 100%
@@ -775,6 +775,12 @@
     @apply absolute -inset-x-1.5 top-0 h-3 rounded-sm;
     background: linear-gradient(var(--wood) 60%, var(--wood-dark) 60%);
     box-shadow: 0 3px 5px rgb(0 0 0 / 0.18);
+  }
+  /* The ground, on which the bookcase stands. */
+  .ground {
+    @apply relative mt-1 flex flex-1 flex-wrap items-center justify-center gap-x-6 px-4 pb-10 pt-8;
+    background: var(--hill-near);
+    border-radius: 50% 50% 0 0 / 1.75rem 1.75rem 0 0;
   }
   /* Feet. */
   .bookcase::before,
@@ -1077,6 +1083,12 @@
     view-transition-name: pet;
     -webkit-touch-callout: none;
   }
+  .pet-grass {
+    @apply absolute -inset-x-3 -bottom-2.5 w-20 max-w-none;
+  }
+  .companion {
+    @apply relative flex min-h-11 cursor-pointer flex-col items-center gap-0.5 rounded-lg border-2 border-transparent px-0.5 pb-1 text-xs font-medium hover:bg-accent-soft has-checked:border-(--accent) has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-(--accent);
+  }
   .pet[data-walk] {
     transition: translate 0.7s var(--ease-settle);
   }
@@ -1114,7 +1126,7 @@
       position-anchor: --menu;
       inset: auto;
       top: calc(anchor(bottom) + 8px);
-      right: min(anchor(right), 100vw - 248px);
+      right: min(anchor(right), 100vw - 296px);
       margin: 0;
     }
   }

@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
 import { Dialog } from '../components/Dialog'
 import { MusicPlayer } from '../components/MusicPlayer'
-import { TreeCaption } from '../components/GrowingTree'
+import { OwnTree, TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
 import { Book, DeskCalendar, Headphones, NewBook, Ornament, ShelfThing } from '../components/Shelf'
 import { SkinPicker } from '../components/SkinPicker'
@@ -66,109 +66,120 @@ export function Home() {
   const nextDeck = decks
     ?.filter((deck) => deck.due_count > 0)
     .reduce<Deck | undefined>((a, b) => (a && a.due_count >= b.due_count ? a : b), undefined)
+  const wide = useMedia('(min-width: 64rem)')
   const perTier = PER_TIER[useMedia('(min-width: 40rem)') ? 1 : 0]
   const due = decks?.reduce((sum, deck) => sum + deck.due_count, 0) ?? 0
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-5">
-      <Scenery />
-      <header className="mb-5 flex items-center gap-3">
-        <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
-        <h1 className="title text-2xl">Flashcard</h1>
-        <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
-        <div className="ml-auto flex sm:ml-0">
-          <SkinPicker />
-          <MusicPlayer />
-          <ThemeToggle />
-        </div>
-      </header>
+    <main className="flex min-h-dvh flex-col">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-5">
+        <Scenery />
+        <header className="mb-5 flex items-center gap-3">
+          <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
+          <h1 className="title text-2xl">Flashcard</h1>
+          <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
+          <div className="ml-auto flex sm:ml-0">
+            <SkinPicker />
+            <MusicPlayer />
+            <ThemeToggle />
+          </div>
+        </header>
 
-      {error && (
-        <p role="alert" className="text-red">
-          {error}
-        </p>
-      )}
-      {!decks && !error && <Skeleton className="h-56" count={2} />}
-      {decks && (
-        <>
-          <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_38rem]">
-            <section style={accent('#6b4fb3')} className={`${rise} pt-4 lg:pt-16`}>
-              <p className="title w-fit max-w-xl text-[2.75rem] leading-[1.08] sm:text-6xl lg:text-5xl xl:text-6xl">
-                {decks.length === 0
-                  ? 'Kệ sách còn trống'
-                  : due > 0
-                    ? `Hôm nay có ${due} thẻ cần ôn`
-                    : 'Hôm nay đã ôn xong'}
-              </p>
-              {decks.length === 0 && (
-                <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
-              )}
-              {nextDeck && (
-                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <Link
-                    to={`/decks/${nextDeck.id}/study?due=1`}
-                    viewTransition
-                    className="btn btn-go min-h-14 rounded-full px-8 text-lg"
-                  >
-                    <Icon name="play" />
-                    Bắt đầu ôn
-                  </Link>
-                  <p className="min-w-0 text-ink">
-                    {nextDeck.due_count} thẻ trong <strong>{deckName(nextDeck)}</strong>
-                  </p>
-                </div>
-              )}
-            </section>
-            <section className="bookcase" aria-label="Kệ sách">
-              <span aria-hidden="true" className="bookcase-top" data-perch="case" />
-              {tiersOf(decks, perTier).map((places, i) => (
-                <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
-                  {places.map((deck) =>
-                    deck ? (
-                      <Book key={deck.id} deck={deck} className={rise} />
-                    ) : (
-                      <NewBook key="new" onClick={() => setCreating(true)} />
-                    ),
-                  )}
-                  {perTier - places.length >= 2 && <Ornament kind={i} />}
-                  {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
+        {error && (
+          <p role="alert" className="text-red">
+            {error}
+          </p>
+        )}
+        {!decks && !error && <Skeleton className="h-56" count={2} />}
+        {decks && (
+          <>
+            <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_38rem]">
+              <section style={accent('#6b4fb3')} className={`${rise} pt-4 lg:pt-16`}>
+                <p className="title w-fit max-w-xl text-[2.75rem] leading-[1.08] sm:text-6xl lg:text-5xl xl:text-6xl">
+                  {decks.length === 0
+                    ? 'Kệ sách còn trống'
+                    : due > 0
+                      ? `Hôm nay có ${due} thẻ cần ôn`
+                      : 'Hôm nay đã ôn xong'}
+                </p>
+                {decks.length === 0 && (
+                  <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
+                )}
+                {nextDeck && (
+                  <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link
+                      to={`/decks/${nextDeck.id}/study?due=1`}
+                      viewTransition
+                      className="btn btn-go min-h-14 rounded-full px-8 text-lg"
+                    >
+                      <Icon name="play" />
+                      Bắt đầu ôn
+                    </Link>
+                    <p className="min-w-0 text-ink">
+                      {nextDeck.due_count} thẻ trong <strong>{deckName(nextDeck)}</strong>
+                    </p>
+                  </div>
+                )}
+              </section>
+              <section className="bookcase" aria-label="Kệ sách">
+                {/* The companion sits here until someone moves it: in sight, and clear of the text. */}
+                <span
+                  aria-hidden="true"
+                  className="bookcase-top"
+                  data-perch="case"
+                  data-perch-at={wide ? 0.2 : 0.9}
+                />
+                {tiersOf(decks, perTier).map((places, i) => (
+                  <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
+                    {places.map((deck) =>
+                      deck ? (
+                        <Book key={deck.id} deck={deck} className={rise} />
+                      ) : (
+                        <NewBook key="new" onClick={() => setCreating(true)} />
+                      ),
+                    )}
+                    {perTier - places.length >= 2 && <Ornament kind={i} />}
+                    {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
+                  </ul>
+                ))}
+                <ul className="tier tier-low" aria-label="Góc học thêm">
+                  <ShelfThing to="/dictation" label="Chép chính tả">
+                    <Headphones />
+                  </ShelfThing>
+                  <ShelfThing to="/journey" label="Hành trình">
+                    <DeskCalendar streak={streak} />
+                  </ShelfThing>
+                  {/* A free place for the companion. */}
+                  <li aria-hidden="true" className="shelf-item min-w-0 flex-1 shrink">
+                    <span className="w-full" data-perch="shelf" />
+                  </li>
                 </ul>
-              ))}
-              <ul className="tier tier-low" aria-label="Góc học thêm">
-                <ShelfThing to="/dictation" label="Chép chính tả">
-                  <Headphones />
-                </ShelfThing>
-                <ShelfThing to="/journey" label="Hành trình">
-                  <DeskCalendar streak={streak} />
-                </ShelfThing>
-                {/* An empty place, where the cat sits until someone moves it. */}
-                <li aria-hidden="true" className="shelf-item ml-auto w-16 min-w-0 shrink">
-                  <span className="w-full" data-perch="shelf" data-perch-at="0.5" />
-                </li>
-              </ul>
-            </section>
-          </div>
-          {/* Room to see the picture, where the user's tree grows. */}
-          <div className="mt-10 flex min-h-96 items-end justify-center">
-            <TreeCaption />
-          </div>
-        </>
-      )}
+              </section>
+            </div>
+          </>
+        )}
 
-      {creating && (
-        <Dialog title="Tạo bộ thẻ" icon="cards" onClose={() => setCreating(false)}>
-          {(close) => (
-            <DeckForm
-              submitLabel="Tạo bộ thẻ"
-              onCancel={close}
-              onSubmit={async (fields) => {
-                const deck = await api.createDeck(fields)
-                putDeck(deck)
-                navigate(`/decks/${deck.id}`)
-              }}
-            />
-          )}
-        </Dialog>
+        {creating && (
+          <Dialog title="Tạo bộ thẻ" icon="cards" onClose={() => setCreating(false)}>
+            {(close) => (
+              <DeckForm
+                submitLabel="Tạo bộ thẻ"
+                onCancel={close}
+                onSubmit={async (fields) => {
+                  const deck = await api.createDeck(fields)
+                  putDeck(deck)
+                  navigate(`/decks/${deck.id}`)
+                }}
+              />
+            )}
+          </Dialog>
+        )}
+      </div>
+      {decks && (
+        <div className="ground">
+          <OwnTree />
+          <TreeCaption />
+        </div>
       )}
     </main>
   )

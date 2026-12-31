@@ -8,10 +8,20 @@ import {
   type PointerEvent,
 } from 'react'
 import { useLocation } from 'react-router'
-import { FLOOR, pageKind, readSpot, saveSpot, useTold, type Mood, type Spot } from '../lib/cat'
+import {
+  FLOOR,
+  PATCH,
+  pageKind,
+  readSpot,
+  saveSpot,
+  useTold,
+  type Mood,
+  type Spot,
+} from '../lib/cat'
 import { feedback } from '../lib/feedback'
 import { useLook } from '../lib/look'
-import { Cat } from './Cat'
+import type { Animal as Kind } from '../lib/pets'
+import { Animal } from './Animal'
 
 const WIDTH = 56
 const HEIGHT = 44
@@ -21,12 +31,16 @@ const REST_MS = 45_000
 const STEP = 0.12
 /** A perch a little above the feet still counts: nobody aims exactly. */
 const REACH = 26
+/** It never falls further than this: with nothing below, it lands on a patch of grass. */
+const MAX_FALL = 90
+const PATCH_FALL = 36
 
 interface Place {
   x: number
   y: number
   /** On the floor it stays at the bottom of the screen; elsewhere it scrolls with the page. */
   fixed: boolean
+  grass?: boolean
   /** Walk there instead of being there at once. */
   walk?: boolean
 }
@@ -37,9 +51,12 @@ const clamp = (n: number, min: number, max: number) =>
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** On a narrow perch, such as a book, the cat sits in the middle. */
-function placeOn(el: HTMLElement | null, at: number): Place {
+function placeOn(el: HTMLElement | null, { perch, at, y = 1 }: Spot): Place {
   if (!el) {
     const room = document.documentElement.clientWidth - WIDTH
+    if (perch === PATCH) {
+      return { x: at * room, y: y * (innerHeight - HEIGHT), fixed: true, grass: true }
+    }
     return { x: at * room, y: innerHeight - HEIGHT, fixed: true }
   }
   const box = el.getBoundingClientRect()
@@ -50,11 +67,11 @@ function placeOn(el: HTMLElement | null, at: number): Place {
 
 /** The companion on every page. It can be picked up and put down, and stays where it was put. */
 export function PetCat() {
-  const { cat } = useLook()
-  return cat ? <Pet /> : null
+  const { cat, animal } = useLook()
+  return cat ? <Pet kind={animal} /> : null
 }
 
-function Pet() {
+function Pet({ kind }: { kind: Kind }) {
   const page = pageKind(useLocation().pathname)
   const told = useTold()
   const body = useRef<HTMLButtonElement>(null)
@@ -71,9 +88,9 @@ function Pet() {
     const all = perches()
     const chosen = readSpot(page)
     const found = all.find((el) => el.dataset.perch === chosen?.perch)
-    if (chosen && (found || chosen.perch === FLOOR)) {
+    if (chosen && (found || chosen.perch === FLOOR || chosen.perch === PATCH)) {
       spot.current = chosen
-      setPlace(placeOn(found ?? null, chosen.at))
+      setPlace(placeOn(found ?? null, chosen))
       return
     }
     const home = all.find((el) => el.dataset.perchAt !== undefined)
@@ -82,7 +99,7 @@ function Pet() {
       at: told.walk ?? Number(home?.dataset.perchAt ?? 0.92),
     }
     const walk = told.walk !== undefined && home !== undefined
-    setPlace({ ...placeOn(home ?? null, spot.current.at), walk })
+    setPlace({ ...placeOn(home ?? null, spot.current), walk })
   }, [page, told])
 
   // Before the paint, so that a page change carries the cat along.
@@ -145,7 +162,7 @@ function Pet() {
     if (moved.current) drop()
   }
 
-  /** It falls onto the nearest perch below, or else to the bottom of the screen. */
+  /** It falls onto a perch or the edge of the screen just below, or else onto its own grass. */
   function drop() {
     setHeld(false)
     const box = body.current!.getBoundingClientRect()
@@ -157,15 +174,18 @@ function Pet() {
           middle >= b.left &&
           middle <= b.right &&
           b.top >= box.bottom - REACH &&
-          b.top <= innerHeight,
+          b.top <= Math.min(box.bottom + MAX_FALL, innerHeight),
       )
       .sort((a, b) => a.box.top - b.box.top)[0]
     const room = below ? below.box.width - WIDTH : document.documentElement.clientWidth - WIDTH
     const left = box.left - (below?.box.left ?? 0)
-    put({
-      perch: below?.el.dataset.perch ?? FLOOR,
-      at: room > 0 ? clamp(left / room, 0, 1) : 0.5,
-    })
+    const at = room > 0 ? clamp(left / room, 0, 1) : 0.5
+    if (below) put({ perch: below.el.dataset.perch!, at })
+    else if (box.bottom + MAX_FALL >= innerHeight) put({ perch: FLOOR, at })
+    else {
+      const y = (box.top + PATCH_FALL) / (innerHeight - HEIGHT)
+      put({ perch: PATCH, at, y: clamp(y, 0, 1) })
+    }
     // The jump from the hand to the perch is already done in the layout; this shows it.
     requestAnimationFrame(() => {
       const el = body.current
@@ -183,7 +203,7 @@ function Pet() {
         { duration: time + 180 },
       )
     })
-    feedback.cat()
+    feedback.pet(kind.voice)
   }
 
   function put(next: Spot) {
@@ -199,7 +219,7 @@ function Pet() {
       return
     }
     setPetted((old) => old + 1)
-    feedback.cat()
+    feedback.pet(kind.voice)
   }
 
   /** Left and right along the perch, up and down to another one. */
@@ -213,7 +233,8 @@ function Pet() {
     const now = spot.current ?? { perch: FLOOR, at: 0.5 }
     if (side) return put({ ...now, at: clamp(now.at + side * STEP, 0, 1) })
     const names = [...perches().map((el) => el.dataset.perch!), FLOOR]
-    const next = clamp(names.indexOf(now.perch) + jump!, 0, names.length - 1)
+    const from = now.perch === PATCH ? names.length - 1 : names.indexOf(now.perch)
+    const next = clamp(from + jump!, 0, names.length - 1)
     put({ ...now, perch: names[next] })
   }
 
@@ -232,7 +253,7 @@ function Pet() {
         top: 0,
         translate: `${place.x}px ${place.y}px`,
       }}
-      aria-label="Mèo: bấm để vuốt ve, kéo hoặc dùng phím mũi tên để chuyển chỗ"
+      aria-label={`${kind.name}: bấm để vuốt ve, kéo hoặc dùng phím mũi tên để chuyển chỗ`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -240,7 +261,23 @@ function Pet() {
       onClick={click}
       onKeyDown={keyDown}
     >
-      <Cat key={`${told.key}-${petted}-${mood}`} mood={mood} />
+      {place.grass && !held && (
+        <svg aria-hidden="true" viewBox="0 0 80 18" className="pet-grass">
+          <path d="M2 10C14 3 66 3 78 10 72 20 8 20 2 10z" fill="var(--hill-near)" />
+          <path
+            d="M10 8 8 2M15 7l1-6M66 7l-1-6M71 8l3-5"
+            stroke="var(--tree)"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      )}
+      <Animal
+        key={`${told.key}-${petted}-${mood}`}
+        kind={kind}
+        mood={mood}
+        className="relative h-11 w-14"
+      />
     </button>
   )
 }

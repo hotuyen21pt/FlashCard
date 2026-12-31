@@ -71,13 +71,13 @@ export const feedback = {
       0.08,
       [15, 30, 15],
     ),
-  /** A small "meow". */
-  cat: () =>
+  /** A small "meow", higher or lower for other animals. */
+  pet: (voice: number) =>
     play(
       [
-        [740, 0],
-        [980, 0.06],
-        [830, 0.13],
+        [740 * voice, 0],
+        [980 * voice, 0.06],
+        [830 * voice, 0.13],
       ],
       0.12,
       0.05,

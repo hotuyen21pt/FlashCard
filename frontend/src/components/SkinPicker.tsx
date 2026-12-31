@@ -1,5 +1,7 @@
-import { useId } from 'react'
-import { setExtra, setSkin, SKINS, useLook } from '../lib/look'
+import { useId, type ReactNode } from 'react'
+import { setAnimal, setSkin, setWeather, SKINS, useLook } from '../lib/look'
+import { ANIMALS } from '../lib/pets'
+import { Animal } from './Animal'
 import { Icon } from './Icon'
 
 /** A button that opens the choice of scenery, and of what moves in it. */
@@ -18,7 +20,11 @@ export function SkinPicker() {
       >
         <Icon name="palette" />
       </button>
-      <div id={id} popover="auto" className="panel menu">
+      <div
+        id={id}
+        popover="auto"
+        className="panel menu max-h-[calc(100dvh-5rem)] w-72 overflow-y-auto"
+      >
         <fieldset>
           <legend className="px-3 pb-1 pt-2 text-sm font-medium text-muted">Giao diện</legend>
           {SKINS.map(({ id: skin, name, preview }) => (
@@ -46,25 +52,61 @@ export function SkinPicker() {
             </label>
           ))}
         </fieldset>
+        <fieldset className="mt-1 border-t border-line pt-1">
+          <legend className="float-left w-full px-3 pb-1 pt-2 text-sm font-medium text-muted">
+            Bạn đồng hành
+          </legend>
+          <div className="clear-left grid grid-cols-4 gap-1">
+            {ANIMALS.map((kind) => (
+              <Companion
+                key={kind.id}
+                label={kind.name}
+                checked={look.cat && look.animal === kind}
+                onChoose={() => setAnimal(kind.id)}
+              >
+                <Animal kind={kind} mood="calm" className="mt-2 h-9 w-11" />
+              </Companion>
+            ))}
+            <Companion label="Không" checked={!look.cat} onChoose={() => setAnimal(null)}>
+              <span aria-hidden="true" className="mt-2 grid h-9 place-items-center">
+                <Icon name="close" />
+              </span>
+            </Companion>
+          </div>
+        </fieldset>
         <div className="mt-1 border-t border-line pt-1">
-          <Extra name="weather" label="Hoa, lá, tuyết rơi" on={look.weather} />
-          <Extra name="cat" label="Mèo đồng hành" on={look.cat} />
+          <label className="btn btn-plain w-full justify-start px-3">
+            <input
+              type="checkbox"
+              className="size-5 accent-(--accent)"
+              checked={look.weather}
+              onChange={(e) => setWeather(e.target.checked)}
+            />
+            Hoa, lá, tuyết rơi
+          </label>
         </div>
       </div>
     </>
   )
 }
 
-function Extra({ name, label, on }: { name: 'weather' | 'cat'; label: string; on: boolean }) {
+function Companion(props: {
+  label: string
+  checked: boolean
+  onChoose(): void
+  children: ReactNode
+}) {
   return (
-    <label className="btn btn-plain w-full justify-start px-3">
+    <label className="companion">
       <input
-        type="checkbox"
-        className="size-5 accent-(--accent)"
-        checked={on}
-        onChange={(e) => setExtra(name, e.target.checked)}
+        type="radio"
+        name="companion"
+        className="sr-only"
+        checked={props.checked}
+        onChange={props.onChoose}
       />
-      {label}
+      {props.children}
+      {props.label}
     </label>
   )
 }

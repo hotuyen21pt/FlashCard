@@ -1,6 +1,7 @@
 // How the app looks on this device: its scenery, and what moves in the background.
 // public/theme.js applies the scenery before the first paint.
 import { useSyncExternalStore } from 'react'
+import { animalOf } from './pets'
 import { readPref } from './prefs'
 
 const SKIN_KEY = 'flashcard.skin'
@@ -23,7 +24,9 @@ let look = {
   skin: readSkin(),
   /** Petals, leaves or snow. */
   weather: readPref('weather', true),
+  /** Whether an animal keeps the user company, and which one. */
   cat: readPref('cat', true),
+  animal: animalOf(localStorage.getItem('flashcard.animal') ?? ''),
 }
 const listeners = new Set<() => void>()
 function update(change: Partial<typeof look>) {
@@ -40,9 +43,16 @@ export const useLook = () =>
     () => look,
   )
 
-export function setExtra(name: 'weather' | 'cat', on: boolean) {
-  localStorage.setItem(`flashcard.${name}`, on ? '1' : '0')
-  update({ [name]: on })
+export function setWeather(on: boolean) {
+  localStorage.setItem('flashcard.weather', on ? '1' : '0')
+  update({ weather: on })
+}
+
+/** Null for no animal at all. */
+export function setAnimal(id: string | null) {
+  localStorage.setItem('flashcard.cat', id ? '1' : '0')
+  if (id) localStorage.setItem('flashcard.animal', id)
+  update(id ? { cat: true, animal: animalOf(id) } : { cat: false })
 }
 
 /** The new look spreads out from the button that was pressed. */
