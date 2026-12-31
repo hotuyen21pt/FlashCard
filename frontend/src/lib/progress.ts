@@ -319,11 +319,16 @@ function longestStreak(days: string[]) {
 
 // ---- What the companion may wear ----
 
+/** The first ones are for everybody, the others for studying that many days in a row.
+    Only one thing fits in each spot; the later one in this list is the better one. */
 export const WEARS = [
-  { id: 'scarf', name: 'Khăn', days: 3 },
-  { id: 'hat', name: 'Mũ', days: 7 },
-  { id: 'glasses', name: 'Kính', days: 14 },
-  { id: 'crown', name: 'Vương miện', days: 30 },
+  { id: 'bell', name: 'Chuông', days: 0, spot: 'neck' },
+  { id: 'bow', name: 'Nơ', days: 0, spot: 'neck' },
+  { id: 'flower', name: 'Hoa cài', days: 0, spot: 'head' },
+  { id: 'scarf', name: 'Khăn', days: 3, spot: 'neck' },
+  { id: 'hat', name: 'Mũ', days: 7, spot: 'head' },
+  { id: 'glasses', name: 'Kính', days: 14, spot: 'eyes' },
+  { id: 'crown', name: 'Vương miện', days: 30, spot: 'head' },
 ] as const
 export type Wear = (typeof WEARS)[number]['id']
 

@@ -65,12 +65,12 @@ const PARTS: { title: string; lines: [IconName, string, string][] }[] = [
       [
         'gift',
         'Bạn đồng hành',
-        'Kéo để bế, chạm để vuốt ve. Học đều nhiều ngày thì nó có khăn, mũ, kính, vương miện.',
+        'Kéo để bế, chạm để vuốt ve. Có sẵn nơ, vòng chuông và hoa cài; học đều thì có thêm khăn, mũ, kính, vương miện.',
       ],
       [
         'palette',
         'Giao diện',
-        'Đổi phong cảnh, con vật và phụ kiện ở nút bảng màu. Nút mặt trăng đổi ngày và đêm.',
+        'Đổi phong cảnh, con vật và phụ kiện ở nút bảng màu. Nút mặt trăng đổi ngày và đêm; ban đêm có đèn bàn chiếu lên thẻ.',
       ],
       [
         'sound',

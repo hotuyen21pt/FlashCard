@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { Wordmark } from '../components/Wordmark'
 import { auth, hasGoogle, signInWithGoogle } from '../lib/account'
 
 const MIN_PASSWORD = 8
@@ -72,7 +73,7 @@ export function Login() {
       <div className="animate-rise m-auto w-full max-w-sm rounded-2xl bg-paper p-6 text-ink shadow-[0_24px_50px_-20px_rgb(11_16_32/.45)] sm:p-8">
         <div className="flex items-center gap-3">
           <img src="/icon.svg" alt="" className="size-10" />
-          <h1 className="title text-3xl">Flashcard</h1>
+          <Wordmark className="text-4xl" />
         </div>
         <p className="mt-2">
           {isSignUp

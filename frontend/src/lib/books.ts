@@ -67,3 +67,10 @@ export function readDusty(): string[] {
   }
 }
 export const saveDusty = (ids: string[]) => localStorage.setItem(DUSTY_KEY, JSON.stringify(ids))
+
+let returned: string | null = null
+/** The book that was studied last. The shelf shows once how it is put back. */
+export const returnBook = (id: string | null) => {
+  returned = id
+}
+export const returnedBook = () => returned

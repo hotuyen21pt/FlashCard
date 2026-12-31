@@ -23,10 +23,19 @@ import { SearchField } from '../components/SearchField'
 import { SkinPicker } from '../components/SkinPicker'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { Wordmark } from '../components/Wordmark'
 import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
 import { accent } from '../lib/accent'
-import { arrange, placeBook, readDusty, saveDusty, stateOf } from '../lib/books'
+import {
+  arrange,
+  placeBook,
+  readDusty,
+  returnBook,
+  returnedBook,
+  saveDusty,
+  stateOf,
+} from '../lib/books'
 import { perchesChanged, useCat } from '../lib/cat'
 import { searchable } from '../lib/diff'
 import { useBookDrag } from '../lib/drag'
@@ -93,6 +102,9 @@ export function Home() {
   // The companion may sit on a book that moved or is not shown now.
   useLayoutEffect(perchesChanged, [wanted, shown?.map((deck) => deck.id).join()])
 
+  const [returned] = useState(returnedBook)
+  useEffect(() => returnBook(null), [])
+
   const [wasDusty] = useState(readDusty)
   useEffect(() => {
     if (known) saveDusty(known.map(({ id }) => id).filter((id) => stateOf(id).dusty))
@@ -128,7 +140,7 @@ export function Home() {
         <Scenery />
         <header className="mb-2 flex sm:mb-5 items-center gap-3">
           <img src="/icon.svg" alt="" className="size-9 min-[24rem]:max-[28rem]:hidden" />
-          <h1 className="title text-2xl max-[24rem]:sr-only">Flashcard</h1>
+          <Wordmark className="text-2xl max-[24rem]:sr-only sm:text-3xl" />
           <div className="ml-auto flex max-[22.5rem]:-mr-2">
             <GoalRing />
             <SkinPicker />
@@ -226,6 +238,7 @@ export function Home() {
                             pinned={shelf?.pinned.includes(deck.id) ?? false}
                             held={held?.id === deck.id}
                             wasDusty={wasDusty.includes(deck.id)}
+                            returned={returned === deck.id}
                           />
                         ) : (
                           <NewBook key="new" onClick={() => setCreating(true)} />

@@ -4,6 +4,7 @@ import { accentStyle } from '../lib/accent'
 import type { Deck } from '../lib/api'
 import { feedback } from '../lib/feedback'
 import { deckName } from '../lib/format'
+import { playScene } from '../lib/scene'
 import { bindingOf, BookMark, SpineFace } from './Shelf'
 
 // A book that was chosen flies off the shelf, turns its cover to the reader and opens.
@@ -12,7 +13,6 @@ const FLY_MS = 380
 const OPEN_MS = 480
 const FADE_MS = 140
 const SHEETS = 3
-const EASE = 'cubic-bezier(0.45, 0.2, 0.2, 1)'
 /** The cover lies on the sheets, a little apart so that they do not flicker. */
 const depth = (leaf: number) => `translateZ(${-leaf / 2}px)`
 
@@ -74,24 +74,7 @@ function FlyingBook({ deck, from, size }: Flight) {
 
   useLayoutEffect(() => {
     const root = document.documentElement
-    const running: Animation[] = []
-    let live = true
-    let hurry = false
-
-    function animate(el: Element, frames: Keyframe[], duration: number, delay = 0) {
-      const animation = el.animate(frames, { duration, delay, easing: EASE, fill: 'both' })
-      running.push(animation)
-      if (hurry) animation.finish()
-      return animation.finished
-    }
-    // Someone who goes on does not have to wait.
-    function skip(event: Event) {
-      if (event instanceof KeyboardEvent && event.repeat) return
-      hurry = true
-      running.forEach((animation) => animation.finish())
-    }
-
-    async function run() {
+    const stop = playScene(async ({ animate, live }) => {
       // Front of the book at depth 0, so that the open pages lie flat on the screen.
       const at = (x: number, y: number, sx: number, sy: number, turn: number) =>
         `translate(${x}px, ${y - height / 2}px) scale(${sx}, ${sy}) perspective(1600px) rotateY(${turn}deg)`
@@ -107,12 +90,12 @@ function FlyingBook({ deck, from, size }: Flight) {
         ],
         FLY_MS,
       )
-      if (!live) return
+      if (!live()) return
 
       root.dataset.opening = ''
       void navigate(`/decks/${deck.id}`)
       const notebook = await findNotebook()
-      if (!live) return
+      if (!live()) return
       if (notebook) {
         feedback.flip()
         const box = notebook.getBoundingClientRect()
@@ -139,23 +122,16 @@ function FlyingBook({ deck, from, size }: Flight) {
             ),
           ),
         ])
-        if (!live) return
+        if (!live()) return
       }
       delete root.dataset.opening
       await animate(layer.current!, [{ opacity: 1 }, { opacity: 0 }], FADE_MS)
-      if (live) setFlight(null)
-    }
+      if (live()) setFlight(null)
+    })
 
-    addEventListener('pointerdown', skip, true)
-    addEventListener('keydown', skip, true)
-    // A cancelled animation rejects; that only happens when this is taken away.
-    run().catch(() => {})
     return () => {
-      live = false
-      removeEventListener('pointerdown', skip, true)
-      removeEventListener('keydown', skip, true)
       delete root.dataset.opening
-      running.forEach((animation) => animation.cancel())
+      stop()
     }
     // One run for each flight; the key makes a new one for the next book.
     // eslint-disable-next-line react-hooks/exhaustive-deps

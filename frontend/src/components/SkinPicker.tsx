@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react'
-import { setAnimal, setSkin, setWeather, SKINS, toggleWear, useLook } from '../lib/look'
+import { setAnimal, setSkin, setWeather, SKINS, useLook } from '../lib/look'
 import { ANIMALS } from '../lib/pets'
 import { useLongest, WEARS } from '../lib/progress'
-import { useWears } from '../lib/wears'
+import { useWears, wear } from '../lib/wears'
 import { Animal } from './Animal'
 import { Icon } from './Icon'
 
@@ -86,22 +86,23 @@ export function SkinPicker() {
         {look.cat && (
           <fieldset className="mt-1 border-t border-line pt-1">
             <legend className="float-left w-full px-3 pb-1 pt-2 text-sm font-medium text-muted">
-              Phụ kiện, có khi học đều nhiều ngày
+              Phụ kiện, học đều để mở thêm
             </legend>
             <div className="clear-left grid grid-cols-2">
-              {WEARS.map(({ id: wear, name, days }) => {
+              {WEARS.map((item) => {
+                const { id, name, days } = item
                 const earned = longest >= days
                 return (
                   <label
-                    key={wear}
+                    key={id}
                     className={`btn btn-plain justify-start gap-2 px-3 ${earned ? '' : 'text-muted'}`}
                   >
                     {earned ? (
                       <input
                         type="checkbox"
                         className="size-5 shrink-0 accent-(--accent)"
-                        checked={wears.includes(wear)}
-                        onChange={() => toggleWear(wear)}
+                        checked={wears.includes(id)}
+                        onChange={(e) => wear(item, e.target.checked, longest, look.off)}
                       />
                     ) : (
                       <Icon name="lock" />

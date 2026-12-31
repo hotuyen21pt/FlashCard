@@ -90,11 +90,13 @@ Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. 
 - Trang chủ là một tủ sách nhiều tầng (`components/Shelf.tsx`): mỗi bộ thẻ là một cuốn sách, gáy dày theo số thẻ, thẻ cần ôn nhô ra ở đầu sách. Bìa vải màu dịu lấy từ màu của bộ thẻ, có ba kiểu hoa văn. Ô tìm kiếm lọc sách theo tên, gõ không dấu cũng được, Enter mở cuốn đầu tiên. Có ít nhất hai tầng sách (trên điện thoại chiều cao tầng theo màn hình để thấy trọn cả tủ), thêm bộ thẻ thì thêm tầng. Sách được chia đều cho các tầng, tầng cuối là chép chính tả và hành trình.
 - Bộ thẻ, chép chính tả và hành trình là một cuốn sổ mở (`components/Notebook.tsx`).
 - Chọn một cuốn sách thì nó bay khỏi kệ, xoay bìa ra rồi mở trang (`components/OpeningBook.tsx`). Chạm hoặc bấm phím để bỏ qua. Máy bật chế độ giảm chuyển động thì trang đổi ngay.
+- Học xong thì các thẻ bay vào sách, sách dày lên, đóng lại và lên kệ (`components/ClosingBook.tsx`), rồi mới hiện kết quả. Chạm hoặc bấm phím để bỏ qua.
+- Ở chế độ tối, màn hình học có đèn bàn chiếu lên thẻ (`.stage::after` trong `index.css`).
 - Con vật đồng hành (`components/PetCat.tsx`) có trên mọi trang; chọn con khác ở nút bảng màu, danh sách trong `lib/pets.ts`. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ngay bên dưới, như ván của từng tầng tủ; không có gì bên dưới thì nó đứng trên một kệ gỗ nhỏ của nó. Vào màn hình học thì nó giữ nguyên chỗ trên màn hình. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
 
 - Kéo sách để sắp xếp (điện thoại: giữ một lúc rồi kéo; bàn phím: Shift + mũi tên), ghim để sách đứng đầu. Ruy băng cho biết bộ thẻ đã thuộc nhiều, sách lâu không ôn thì bám bụi (`lib/books.ts`).
 - Vòng tròn ở đầu trang chủ là mục tiêu thẻ mỗi ngày. Mục tiêu, thứ tự sách và sách đã ghim nằm trong cùng dữ liệu JSON với tiến độ ở bảng `progress`, nên không cần chạy thêm SQL; thay đổi mới nhất của các thiết bị được dùng.
-- Học đều thì con vật có phụ kiện (3, 7, 14, 30 ngày liền). Dịp Giáng sinh và Tết tủ sách được trang trí (`lib/look.ts`, ngày Tết ghi sẵn trong mảng `TET`).
+- Con vật có sẵn nơ, vòng chuông và hoa cài; học đều thì có thêm khăn, mũ, kính, vương miện (3, 7, 14, 30 ngày liền; danh sách `WEARS` trong `lib/progress.ts`). Dịp Giáng sinh và Tết tủ sách được trang trí (`lib/look.ts`, ngày Tết ghi sẵn trong mảng `TET`).
 - Nhạc lo-fi, mưa, quán cà phê, lửa trại đều do trình duyệt tự tạo (`lib/lofi.ts`, `lib/ambience.ts`), không dùng file nhạc.
 - Cuốn "Hướng dẫn" ở tầng cuối liệt kê các tiện ích (`components/Guide.tsx`). Thêm tính năng thì sửa ở đây.
 - Chữ tiêu đề là Lora, giấy phép OFL, đóng gói cùng app.

@@ -104,8 +104,7 @@ export function festival(today: string): Festival {
 }
 
 /** What the companion has but does not wear. */
-export function toggleWear(id: string) {
-  const off = look.off.includes(id) ? look.off.filter((o) => o !== id) : [...look.off, id]
+export function setOff(off: string[]) {
   localStorage.setItem('flashcard.wearOff', off.join(' '))
   update({ off })
 }

@@ -92,6 +92,19 @@ function Sitting({ kind, mood, wears }: PoseProps) {
           />
         </>
       )}
+      {wears.includes('bell') && (
+        <>
+          <path fill="#a8484a" d="M17.500 33c9 5 20 5 29 0l1 3c-9 6-22 6-31 0z" />
+          <circle cx="32" cy="41" r="4" fill="#e5b84a" stroke="#a87a1e" />
+          <path stroke="#7a5512" strokeWidth="1.400" d="M29.500 41.500h5M32 42v2" />
+        </>
+      )}
+      {wears.includes('bow') && (
+        <g fill="#3f6ea8" stroke="#2c4f7c">
+          <path d="M32 39.500c-4-5-9-6-11-4-1 3-1 6 0 9 3 1 8-1 11-5zM32 39.500c4-5 9-6 11-4 1 3 1 6 0 9-3 1-8-1-11-5z" />
+          <circle cx="32" cy="39.500" r="2.800" fill="#5b8bc6" />
+        </g>
+      )}
       {wears.includes('scarf') && (
         <g fill="#d5484f">
           <path d="M39 37l5 12 5-3-5-11z" />
@@ -306,6 +319,17 @@ function Head({ kind, mood, wears }: PoseProps) {
           <circle cx={left} cy={y} r="5.800" />
           <circle cx={right} cy={y} r="5.800" />
           <path fill="none" d={`M${left + 5.8} ${y}h${right - left - 11.6}`} />
+        </g>
+      )}
+      {wears.includes('flower') && (
+        // Beside the ear; the eyes of the frog are there.
+        <g transform={frog ? 'translate(32 6)' : 'translate(45 9)'}>
+          <g fill="#f3a9bd" stroke="#c96f8a" strokeWidth=".8">
+            {[0, 72, 144, 216, 288].map((turn) => (
+              <circle key={turn} cy="-3.600" r="2.900" transform={`rotate(${turn})`} />
+            ))}
+          </g>
+          <circle r="2.200" fill="#f2c94c" />
         </g>
       )}
       <g transform={frog ? 'translate(0 -4)' : undefined}>

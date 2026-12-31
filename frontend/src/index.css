@@ -4,6 +4,7 @@
 @import '@fontsource/be-vietnam-pro/600.css';
 @import '@fontsource/be-vietnam-pro/700.css';
 @import '@fontsource-variable/lora';
+@import '@fontsource-variable/lora/wght-italic.css';
 
 /* The look comes from ruled index cards in coloured boxes. Each deck sets its
    own --accent; every tint below is mixed from it, for day and for night. */
@@ -285,6 +286,31 @@
   .stage {
     @apply isolate bg-radial-[ellipse_at_50%_20%] from-stage to-stage-edge text-on-fill;
   }
+  /* At night a desk lamp shines on the card, and the rest of the room is darker. */
+  [data-theme='dark'] .stage::after {
+    @apply pointer-events-none fixed inset-0 -z-5;
+    background:
+      radial-gradient(
+        ellipse max(20rem, 46vw) 58vh at 50% 44%,
+        rgb(255 196 120 / 0.2),
+        rgb(255 180 100 / 0.09) 45%,
+        transparent 75%
+      ),
+      radial-gradient(ellipse max(24rem, 62vw) 76vh at 50% 44%, transparent 45%, rgb(0 0 0 / 0.5));
+    animation: lamp 0.9s ease-out;
+    content: '';
+  }
+  [data-theme='dark'] .stage .flipper .face {
+    background-image: radial-gradient(
+      ellipse 90% 75% at 50% 18%,
+      rgb(255 200 130 / 0.17),
+      transparent
+    );
+    box-shadow:
+      0 0 0 1px rgb(255 206 145 / 0.16),
+      0 0 60px -8px rgb(255 190 110 / 0.28),
+      0 18px 36px -12px rgb(0 0 0 / 0.5);
+  }
   .cover {
     @apply text-on-fill;
     background: linear-gradient(
@@ -326,8 +352,64 @@
     background-clip: text;
     -webkit-background-clip: text;
   }
+  .wordmark {
+    @apply flex items-center whitespace-nowrap leading-none;
+  }
+  /* A tall initial, and light that runs over the letters once. */
+  .wordmark-flash {
+    @apply relative inline-block;
+    letter-spacing: -0.015em;
+    background:
+      linear-gradient(
+          105deg,
+          transparent 42%,
+          #e9b949 48%,
+          #fff1c2 50%,
+          #e9b949 52%,
+          transparent 58%
+        )
+        120% 0 / 300% 100% no-repeat,
+      linear-gradient(
+        100deg,
+        oklch(from var(--accent) var(--title) h),
+        oklch(from var(--accent) var(--title) calc(h + 45)) 60%,
+        oklch(from var(--accent) var(--title) calc(h + 90))
+      );
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: flash 1.1s 0.5s ease-in-out backwards;
+  }
+  .wordmark-flash::first-letter {
+    font-size: 1.32em;
+    line-height: 0.8;
+  }
+  /* The lightning under it. */
+  .wordmark-flash::after {
+    @apply absolute bottom-[-0.02em] left-[0.62em] right-[0.02em] h-[0.24em];
+    background: linear-gradient(90deg, #b9832b, #e9b949 55%, #d9a441);
+    clip-path: polygon(0 62%, 56% 14%, 50% 50%, 100% 8%, 44% 100%, 50% 62%);
+    content: '';
+  }
+  /* A ruled card with a red line on top, a little crooked. It is paper at night, too. */
+  .wordmark-card {
+    @apply relative ml-[0.14em] inline-block rounded-[0.16em] px-[0.24em] pb-[0.2em] pt-[0.16em] font-display font-semibold italic text-[#7a4a12];
+    background:
+      linear-gradient(#c8434d 0 0) 0 0.2em / 100% 1px no-repeat,
+      linear-gradient(rgb(47 102 176 / 0.28) 0 0) 0 calc(100% - 0.24em) / 100% 1px no-repeat,
+      linear-gradient(160deg, #fffdf6, #f6ead0);
+    box-shadow:
+      0 0 0 1px rgb(122 74 18 / 0.22),
+      0.09em 0.11em 0 -0.01em #d9b566,
+      0 0.2em 0.4em -0.1em rgb(31 42 68 / 0.4);
+    rotate: -4deg;
+    transition: rotate 0.3s var(--ease-spring);
+  }
+  .wordmark:hover .wordmark-card {
+    rotate: 2deg;
+  }
   @media (forced-colors: active) {
-    .title {
+    .title,
+    .wordmark-flash {
       color: CanvasText;
       background: none;
     }
@@ -950,6 +1032,50 @@
   }
   .book-endpaper {
     transform: rotateY(180deg);
+  }
+  /* The way back, after a session. It hides the result until it is over. */
+  .closing {
+    @apply pointer-events-auto bg-radial-[ellipse_at_50%_45%] from-stage to-stage-edge;
+  }
+  /* Paper in the light of the lamp. */
+  [data-theme='dark'] .closing {
+    --color-paper: #d8ccb4;
+    --color-ink: #1d1a15;
+    --color-line: #a99d86;
+    background-image:
+      radial-gradient(
+        ellipse max(20rem, 46vw) 58vh at 50% 45%,
+        rgb(255 196 120 / 0.2),
+        rgb(255 180 100 / 0.09) 45%,
+        transparent 75%
+      ),
+      radial-gradient(ellipse at 50% 45%, oklch(from var(--accent) var(--edge) h), #0c0f15);
+  }
+  .stage:has(.closing) [data-perch='result'] {
+    animation-play-state: paused;
+  }
+  .closing-card {
+    @apply absolute left-0 top-0 grid aspect-3/2 place-items-center overflow-hidden rounded-lg border border-accent-line bg-paper px-2 text-center font-display text-sm font-semibold leading-tight text-ink opacity-0 [overflow-wrap:anywhere];
+    box-shadow: 0 8px 18px -8px rgb(20 30 50 / 0.45);
+    will-change: transform;
+  }
+  .closing-sheet {
+    @apply border-b border-r border-line opacity-0;
+  }
+  /* The book is smaller here than when it opens. */
+  .closing .book-cover {
+    @apply overflow-hidden px-[8%] pb-[8%] pt-[14%];
+  }
+  .closing .book-cover .spine-mark {
+    @apply size-14 p-3;
+  }
+  .closing-plank {
+    @apply absolute left-1/2 top-0 w-64 max-w-[70vw] rounded-sm opacity-0;
+    background: linear-gradient(var(--wood) 60%, var(--wood-dark) 60%);
+    box-shadow: 0 8px 14px -4px rgb(0 0 0 / 0.35);
+  }
+  [data-returned] .deck {
+    animation: put-back 0.75s 0.45s var(--ease-settle);
   }
   .notebook {
     transition: opacity 0.12s;
@@ -1597,6 +1723,31 @@
   }
 }
 
+@keyframes flash {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
+@keyframes lamp {
+  from {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.7;
+  }
+  40% {
+    opacity: 0.45;
+  }
+}
+/* Half out of its place, and in again. */
+@keyframes put-back {
+  45% {
+    translate: 0 -2.25rem;
+    rotate: -3deg;
+  }
+}
 @keyframes ribbon {
   0%,
   60% {

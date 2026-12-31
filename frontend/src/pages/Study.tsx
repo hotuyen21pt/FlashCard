@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { CardForm } from '../components/CardForm'
+import { ClosingBook } from '../components/ClosingBook'
 import { ComboBurst, ComboCount, comboLevel } from '../components/Combo'
 import { Confetti } from '../components/Confetti'
 import { ConfirmDialog } from '../components/ConfirmDialog'
@@ -491,6 +492,12 @@ export function Study() {
         ) : (
           <>
             {queue.length > 0 && <Confetti />}
+            {Object.keys(tally).length > 0 && (
+              <ClosingBook
+                deck={deck}
+                cards={queue.filter((c, i) => queue.findIndex(({ id }) => id === c.id) === i)}
+              />
+            )}
             <div
               data-perch="result"
               data-perch-at="0.85"

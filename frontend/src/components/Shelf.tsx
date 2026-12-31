@@ -23,9 +23,13 @@ const MAX_NAME = 22
 const SHORT_NAME = 12
 
 /** More cards make a thicker book. Height and binding only vary, so the row looks real. */
-function sizeOf(deck: Deck) {
+export function sizeOf(deck: Deck) {
   const thick = Math.min(70, 54 + deck.card_count * 0.4)
   const tall = 166 + (parseInt(deck.id.slice(-4), 16) % 5) * 4
+  return { thick, tall }
+}
+function sizeStyle(deck: Deck) {
+  const { thick, tall } = sizeOf(deck)
   return { '--thick': `${thick}px`, '--tall': `${tall}px` } as CSSProperties
 }
 const BINDINGS = ['bands', 'sash', 'lines']
@@ -66,7 +70,7 @@ function SpineText({ deck }: { deck: Deck }) {
 /** The same spine without the link, for the book that flies. */
 export function SpineFace({ deck }: { deck: Deck }) {
   return (
-    <div className="binding spine" data-binding={bindingOf(deck)} style={sizeOf(deck)}>
+    <div className="binding spine" data-binding={bindingOf(deck)} style={sizeStyle(deck)}>
       <SpineText deck={deck} />
     </div>
   )
@@ -80,6 +84,8 @@ export function Book(props: {
   held: boolean
   /** It was dusty when the shelf was last seen. */
   wasDusty: boolean
+  /** It was studied just now, and is being put back. */
+  returned: boolean
 }) {
   const { deck, pinned } = props
   const name = deckName(deck)
@@ -94,9 +100,10 @@ export function Book(props: {
   return (
     <li
       className={`shelf-item ${props.className}`}
-      style={{ ...accentStyle(deck), ...sizeOf(deck) }}
+      style={{ ...accentStyle(deck), ...sizeStyle(deck) }}
       data-book={deck.id}
       data-held={props.held || undefined}
+      data-returned={props.returned || undefined}
       data-dust={dusty ? 'on' : props.wasDusty ? 'gone' : undefined}
     >
       <article className="deck">
