@@ -9,7 +9,7 @@ export function Menu({ items, children }: { items: MenuItem[]; children?: ReactN
       <button
         type="button"
         popoverTarget={id}
-        className="btn btn-stage px-2.5"
+        className="btn btn-plain px-2.5"
         style={{ anchorName: '--menu' }}
         aria-label="Thêm lựa chọn"
       >

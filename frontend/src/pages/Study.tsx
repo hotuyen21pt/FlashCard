@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { Cat, useSleepy } from '../components/Cat'
 import { CardForm } from '../components/CardForm'
 import { ComboBurst, ComboCount, comboLevel } from '../components/Combo'
 import { Confetti } from '../components/Confetti'
@@ -24,6 +23,7 @@ import { feedback } from '../lib/feedback'
 import { waterTree } from '../lib/garden'
 import { recordAnswer, recordFinish } from '../lib/progress'
 import { readPref } from '../lib/prefs'
+import { useCat } from '../lib/cat'
 import { useLook } from '../lib/look'
 import { shuffle } from '../lib/shuffle'
 import { deckName } from '../lib/format'
@@ -64,7 +64,6 @@ export function Study() {
   const [tally, setTally] = useState<Partial<Record<Rating, number>>>({})
   /** The latest answer, and how many were right in a row. */
   const [run, setRun] = useState({ answers: 0, right: true, combo: 0 })
-  const sleepy = useSleepy(`${index} ${flipped} ${run.answers}`)
   const leaving = useRef(false)
   const [autoRead, setAutoRead] = useState(() => localStorage.getItem(AUTO_READ_KEY) === '1')
 
@@ -91,6 +90,11 @@ export function Study() {
   useEffect(() => stopSpeaking, [id])
 
   const card = queue[index] as Card | undefined
+  useCat(
+    run.answers === 0 ? 'calm' : run.right ? 'happy' : 'oops',
+    `${run.answers} ${!card}`,
+    card ? Math.min(1, (index + 1) / queue.length) : undefined,
+  )
   // What the user sees. With "reverse" on, the two sides trade places.
   const view = card && (reverse ? { ...card, front: card.back, back: card.front } : card)
   const viewDeck =
@@ -227,7 +231,6 @@ export function Study() {
 
   const busy = exit !== null
   const done = (index + 1) / queue.length
-  const mood = sleepy ? 'asleep' : run.answers === 0 ? 'calm' : run.right ? 'happy' : 'oops'
   const actions: MenuItem[] = [
     { icon: 'plus', label: 'Thêm thẻ', disabled: busy, onClick: () => setDialog('add') },
   ]
@@ -247,12 +250,14 @@ export function Study() {
   return (
     <div style={accentStyle(deck)} className="stage overflow-x-clip">
       <Scenery plain />
-      <main className="mx-auto flex h-dvh max-w-xl flex-col lg:max-w-3xl px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <main
+        className={`relative mx-auto flex h-dvh max-w-xl flex-col px-4 pt-4 lg:max-w-3xl ${mode === 'flip' ? '' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`}
+      >
         <header className="flex items-center gap-1.5">
           <Link
             to={`/decks/${id}`}
             viewTransition
-            className="btn btn-stage px-2.5"
+            className="btn btn-plain -ml-2 px-2.5"
             aria-label="Về bộ thẻ"
           >
             <Icon name="back" />
@@ -270,8 +275,8 @@ export function Study() {
               </div>
             )}
           </div>
-          <MusicPlayer className="btn-stage" />
-          <ThemeToggle className="btn-stage" />
+          <MusicPlayer />
+          <ThemeToggle />
           <Menu items={actions}>
             {canSpeak && !alwaysReads && (
               <label className="btn btn-plain w-full justify-start px-3">
@@ -293,19 +298,17 @@ export function Study() {
 
         {card && view ? (
           <>
-            <div className={`relative mb-4 mt-3 ${cat ? 'tall:mt-11' : ''}`}>
+            {/* The cat walks along the bar with the user. */}
+            <div
+              className={`relative mb-4 ${cat ? 'mt-10' : 'mt-3'}`}
+              data-perch="progress"
+              data-perch-at="0"
+            >
               <div aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-on-fill/20">
                 <div
                   className="h-full origin-left rounded-full bg-accent-line transition-transform duration-500 ease-settle"
                   style={{ transform: `scaleX(${done})` }}
                 />
-              </div>
-              {/* The cat walks along the bar with the user. */}
-              <div
-                className="absolute bottom-full left-0 hidden w-[calc(100%-3.5rem)] transition-transform duration-700 ease-settle tall:block"
-                style={{ transform: `translateX(${done * 100}%)` }}
-              >
-                <Cat key={run.answers} mood={mood} />
               </div>
               <ComboBurst combo={run.combo} />
             </div>
@@ -329,9 +332,9 @@ export function Study() {
                   />
                 </div>
 
-                <div className="mt-4 flex items-center justify-between gap-2">
+                <div className="mt-3 flex items-center justify-center gap-2">
                   <button
-                    className="btn btn-stage"
+                    className="btn btn-plain rounded-full px-4"
                     disabled={index === 0}
                     aria-label="Thẻ trước"
                     onClick={() => leave('previous')}
@@ -339,13 +342,13 @@ export function Study() {
                     <Icon name="back" />
                   </button>
                   {canSpeak && (
-                    <button className="btn btn-stage" onClick={read}>
+                    <button className="btn btn-plain rounded-full px-4" onClick={read}>
                       <SoundIcon />
                       Nghe
                     </button>
                   )}
                   <button
-                    className="btn btn-stage"
+                    className="btn btn-plain rounded-full px-4"
                     aria-label="Thẻ tiếp theo"
                     onClick={() => leave('next')}
                   >
@@ -354,17 +357,13 @@ export function Study() {
                 </div>
 
                 {/* The height is fixed so that the card does not jump on a flip. */}
-                <div className="mt-3 min-h-14">
+                <div className="mt-2 min-h-22 shrink-0">
                   {flipped ? (
-                    <div
-                      className="grid grid-cols-4 gap-2"
-                      role="group"
-                      aria-label="Bạn nhớ thẻ này thế nào?"
-                    >
+                    <div className="ratings" role="group" aria-label="Bạn nhớ thẻ này thế nào?">
                       {RATINGS.map(({ value, label, color }, i) => (
                         <button
                           key={value}
-                          className="btn animate-rise min-h-14 border-b-4 border-transparent border-b-accent-line bg-accent-soft px-2 font-bold text-ink"
+                          className="rating"
                           style={{ ...accent(color), animationDelay: `${i * 45}ms` }}
                           disabled={busy}
                           onClick={() => rate(value)}
@@ -423,7 +422,11 @@ export function Study() {
         ) : (
           <>
             {queue.length > 0 && <Confetti />}
-            <div className="animate-rise m-auto w-full max-w-md rounded-3xl bg-paper p-6 text-center text-ink shadow-[0_24px_50px_-20px_rgb(11_16_32/.55)] sm:p-8">
+            <div
+              data-perch="result"
+              data-perch-at="0.85"
+              className="animate-rise m-auto w-full max-w-md rounded-3xl bg-paper p-6 text-center text-ink shadow-[0_24px_50px_-20px_rgb(11_16_32/.55)] sm:p-8"
+            >
               <p className="title mx-auto w-fit text-4xl">
                 {queue.length > 0 ? 'Đã xem hết thẻ' : 'Không có thẻ nào để học'}
               </p>
@@ -450,7 +453,10 @@ export function Study() {
             </div>
           </>
         )}
-        <p role="alert" className="min-h-9 text-center text-sm">
+        <p
+          role="alert"
+          className={`pointer-events-none absolute inset-x-4 z-10 text-center text-sm ${mode === 'flip' ? 'bottom-28' : 'bottom-4'}`}
+        >
           {message && (
             <span className="inline-block rounded-lg bg-paper px-3 py-1.5 text-red">{message}</span>
           )}

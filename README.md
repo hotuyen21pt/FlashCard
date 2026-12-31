@@ -63,6 +63,13 @@ Trang `/journey` có khu vườn (học xong một bộ thẻ thì có một câ
 
 Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. Các bộ giao diện nằm trong `frontend/src/lib/look.ts` và phần `data-skin` của `frontend/src/index.css`.
 
+## Bố cục
+
+- Trang chủ là một tủ sách nhiều tầng (`components/Shelf.tsx`): mỗi bộ thẻ là một cuốn sách, gáy dày theo số thẻ, thẻ cần ôn nhô ra ở đầu sách. Sách được chia đều cho các tầng, tầng cuối là chép chính tả và hành trình.
+- Bộ thẻ, chép chính tả và hành trình là một cuốn sổ mở (`components/Notebook.tsx`).
+- Chọn một cuốn sách thì nó bay khỏi kệ, xoay bìa ra rồi mở trang (`components/OpeningBook.tsx`). Chạm hoặc bấm phím để bỏ qua. Máy bật chế độ giảm chuyển động thì trang đổi ngay.
+- Con mèo (`components/PetCat.tsx`) có trên mọi trang. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ở gần nhất bên dưới, hoặc xuống đáy màn hình. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
+
 ## Chép chính tả
 
 Trang `/dictation`: dán một đoạn văn, app đọc từng câu bằng giọng đọc của thiết bị, bạn chép lại và app chấm. Dấu câu và chữ hoa không tính lỗi. Đoạn văn lưu trong trình duyệt, không gửi lên máy chủ của app. Một số giọng đọc trực tuyến của trình duyệt có thể gửi chữ cần đọc tới hãng làm trình duyệt.

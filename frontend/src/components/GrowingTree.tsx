@@ -80,7 +80,7 @@ export function TreeCaption() {
           ? 'Cây đang nghỉ, học hôm nay để cây lớn tiếp'
           : 'Học hôm nay để cây lớn thêm'
   return (
-    <div className="items-center gap-6 rounded-2xl bg-paper px-5 py-3 text-center shadow-lg sm:flex sm:text-left">
+    <div className="sign items-center gap-6 px-5 py-3 text-center sm:flex sm:text-left">
       <div>
         <strong className="title block text-lg">
           {days === 0 ? 'Cây của bạn' : `Cây của bạn: ${days} ngày học`}

@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog'
 import { DeckForm } from '../components/DeckForm'
 import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
+import { Notebook } from '../components/Notebook'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -69,6 +70,7 @@ export function DeckPage() {
 
   const total = deck?.card_count ?? 0
   const due = deck?.due_count ?? 0
+  const partlyDue = due > 0 && due < total
   const wanted = searchable(query)
   // Newest first, so a card just added shows up beside the form.
   const cards = [...(detail?.cards ?? [])]
@@ -77,7 +79,7 @@ export function DeckPage() {
 
   return (
     <main
-      className="mx-auto max-w-3xl px-4 pb-28 pt-5 lg:max-w-6xl lg:pb-10"
+      className="mx-auto max-w-3xl px-3 pb-28 pt-5 sm:px-4 lg:max-w-6xl lg:pb-10"
       style={accentStyle(deck ?? { id })}
     >
       <Scenery />
@@ -98,185 +100,193 @@ export function DeckPage() {
       )}
       {!deck && !error && <Skeleton className="h-52" />}
       {deck && (
-        <div className="items-start gap-8 lg:grid lg:grid-cols-[26rem_1fr]">
-          <div className="space-y-5 lg:sticky lg:top-5">
-            <section
-              style={morphStyle(id)}
-              className="morph overflow-hidden rounded-3xl bg-paper text-ink shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)]"
-            >
-              <div className="cover relative flex min-h-40 items-start justify-between gap-3 p-5 sm:min-h-44 sm:p-6">
-                <CoverArt picture={pictureOf(deck)} />
-                <div className="min-w-0">
-                  {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}
-                  <h1 className="title w-fit text-3xl leading-tight sm:text-4xl [overflow-wrap:anywhere]">
-                    {deckName(deck)}
-                  </h1>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    className="btn btn-stage px-3"
-                    aria-label="Sửa bộ thẻ"
-                    onClick={() => setEditingDeck(true)}
-                  >
-                    <Icon name="edit" />
-                  </button>
-                  <button
-                    className="btn btn-stage px-3"
-                    aria-label="Xóa bộ thẻ"
-                    onClick={() => setDeleting('deck')}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                </div>
-              </div>
-
-              {total > 0 && (
-                <div className="grid gap-2.5 p-4 sm:p-5">
-                  <Link to="study" viewTransition className="btn btn-primary min-h-13 text-lg">
-                    <Icon name="play" />
-                    Học {total} thẻ
-                  </Link>
-                  {due > 0 && due < total && (
-                    <Link to="study?due=1" viewTransition className="btn min-h-12">
-                      Chỉ ôn {due} thẻ đến hạn
-                    </Link>
-                  )}
-                  <div className="grid auto-cols-fr grid-flow-col gap-2.5">
-                    {MODES.map(([mode, icon, label]) => (
-                      <Link
-                        key={mode}
-                        to={`study?mode=${mode}`}
-                        viewTransition
-                        className="btn min-h-18 flex-col gap-1 border-transparent bg-accent-soft px-1 text-sm"
-                      >
-                        <Icon name={icon} />
-                        {label}
-                      </Link>
-                    ))}
+        <>
+          <Notebook
+            style={morphStyle(id)}
+            className="morph mt-11"
+            rightLabel="Các thẻ trong bộ"
+            left={
+              <div className="lg:sticky lg:top-0">
+                <div className="cover notebook-cover flex min-h-48 items-start justify-between gap-3 p-5 pt-7 sm:min-h-56 sm:p-8">
+                  <CoverArt picture={pictureOf(deck)} />
+                  <div className="min-w-0">
+                    {deck.title && <p className="mb-1 text-sm">{formatDate(deck.study_date)}</p>}
+                    <h1
+                      className={`title w-fit leading-tight [overflow-wrap:anywhere] ${deckName(deck).length > 20 ? 'text-3xl' : 'text-4xl sm:text-5xl'}`}
+                    >
+                      {deckName(deck)}
+                    </h1>
                   </div>
-                  <StudyOptions />
+                  <div className="flex gap-2">
+                    <button
+                      className="btn btn-plain px-3"
+                      aria-label="Sửa bộ thẻ"
+                      onClick={() => setEditingDeck(true)}
+                    >
+                      <Icon name="edit" />
+                    </button>
+                    <button
+                      className="btn btn-plain px-3"
+                      aria-label="Xóa bộ thẻ"
+                      onClick={() => setDeleting('deck')}
+                    >
+                      <Icon name="trash" />
+                    </button>
+                  </div>
                 </div>
-              )}
-            </section>
 
-            {wide && (
-              <section aria-label="Thêm thẻ">
-                <CardForm
-                  key={`${deck.front_lang}${deck.back_lang}`}
-                  deck={deck}
-                  submitLabel="Thêm thẻ"
-                  onSubmit={async (text) => addCard(id, text)}
-                />
-              </section>
-            )}
-          </div>
-
-          <section aria-label="Các thẻ trong bộ" className="mt-6 min-w-0 lg:mt-0">
-            {detail && total === 0 && drafts.length === 0 && (
-              <div className="rounded-2xl bg-paper p-8 text-center shadow-lg">
-                <p className="title mx-auto w-fit text-xl">Bộ thẻ này chưa có thẻ nào</p>
-                <p className="mt-1 text-muted">Viết một từ và nghĩa của nó để bắt đầu.</p>
-              </div>
-            )}
-            {!detail && total > 0 && !error && (
-              <Skeleton className="h-16" count={Math.min(total, 5)} />
-            )}
-            {total >= SEARCH_FROM && (
-              <div className="mb-3">
-                <label className="relative block">
-                  <span className="sr-only">Tìm thẻ trong bộ này</span>
-                  <span className="pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center text-muted">
-                    <Icon name="search" />
-                  </span>
-                  <input
-                    type="search"
-                    className="field pl-11 shadow-sm"
-                    placeholder={`Tìm trong ${total} thẻ`}
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </label>
-                {wanted && detail && (
-                  <p role="status" className="mt-2 text-sm font-medium">
-                    {cards.length > 0 ? `Tìm thấy ${cards.length} thẻ` : 'Không có thẻ nào khớp'}
-                  </p>
+                {total > 0 && (
+                  <div className="px-5 pt-5 sm:px-8">
+                    {/* The one thing that is most useful now is the button; the rest is a list. */}
+                    <Link
+                      to={partlyDue ? 'study?due=1' : 'study'}
+                      viewTransition
+                      className="btn btn-go min-h-14 w-full rounded-full text-lg"
+                    >
+                      <Icon name="play" />
+                      <span className="text-left leading-tight">
+                        {partlyDue ? `Ôn ${due} thẻ đến hạn` : `Học ${total} thẻ`}
+                        <span className="block text-sm font-medium">Thẻ 2 mặt, chạm để lật</span>
+                      </span>
+                    </Link>
+                    <ul className="contents-list mt-3">
+                      {partlyDue && (
+                        <ContentsLine to="study" icon="cards" label={`Học ${total} thẻ`} />
+                      )}
+                      {MODES.map(([mode, icon, label]) => (
+                        <ContentsLine
+                          key={mode}
+                          to={`study?mode=${mode}`}
+                          icon={icon}
+                          label={label}
+                        />
+                      ))}
+                    </ul>
+                    <StudyOptions />
+                  </div>
+                )}
+                {wide && (
+                  <section aria-label="Thêm thẻ" className="p-5 sm:p-8">
+                    <CardForm
+                      key={`${deck.front_lang}${deck.back_lang}`}
+                      deck={deck}
+                      submitLabel="Thêm thẻ"
+                      onSubmit={async (text) => addCard(id, text)}
+                    />
+                  </section>
                 )}
               </div>
-            )}
-            <ul className="space-y-2">
-              {[...drafts].reverse().map((draft) => (
-                <li
-                  key={draft.id}
-                  className="sheet animate-rise flex flex-wrap items-center gap-x-4 py-2 pl-5 pr-2"
-                >
-                  <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
-                    <p className="whitespace-pre-wrap font-display text-lg font-bold">
-                      {draft.text.front}
-                    </p>
-                    <p className="whitespace-pre-wrap self-center text-muted">{draft.text.back}</p>
+            }
+            right={
+              <>
+                {detail && total === 0 && drafts.length === 0 && (
+                  <div className="p-8 pt-14 text-center">
+                    <p className="title mx-auto w-fit text-xl">Bộ thẻ này chưa có thẻ nào</p>
+                    <p className="mt-1 text-muted">Viết một từ và nghĩa của nó để bắt đầu.</p>
                   </div>
-                  {draft.error ? (
-                    <div className="flex w-full flex-wrap items-center justify-end gap-2 pb-1">
-                      <p role="alert" className="mr-auto text-sm text-red">
-                        {draft.error}
+                )}
+                {!detail && total > 0 && !error && (
+                  <Skeleton className="h-16" count={Math.min(total, 5)} />
+                )}
+                {total >= SEARCH_FROM && (
+                  <div className="px-2 pt-6 sm:px-4 lg:pt-5">
+                    <label className="relative block">
+                      <span className="sr-only">Tìm thẻ trong bộ này</span>
+                      <span className="pointer-events-none absolute inset-y-0 left-3.5 grid place-items-center text-muted">
+                        <Icon name="search" />
+                      </span>
+                      <input
+                        type="search"
+                        className="field rounded-none border-0 border-b bg-transparent pl-11"
+                        placeholder={`Tìm trong ${total} thẻ`}
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                      />
+                    </label>
+                    {wanted && detail && (
+                      <p role="status" className="mt-2 text-sm font-medium">
+                        {cards.length > 0
+                          ? `Tìm thấy ${cards.length} thẻ`
+                          : 'Không có thẻ nào khớp'}
                       </p>
-                      <button className="btn btn-plain" onClick={() => discardDraft(draft)}>
-                        Bỏ thẻ này
-                      </button>
-                      <button className="btn" onClick={() => retryDraft(draft.id)}>
-                        Lưu lại
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="pr-3 text-sm text-muted">
-                      {online ? 'Đang lưu…' : 'Chờ có mạng'}
-                    </span>
-                  )}
-                </li>
-              ))}
-              {cards.map((card) => (
-                <li
-                  key={card.id}
-                  className="sheet flex items-center py-1.5 pl-4 pr-1.5 transition-shadow hover:shadow-[0_2px_4px_rgb(31_42_68/.14),0_10px_24px_rgb(31_42_68/.16)] sm:pl-5"
-                >
-                  <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
-                    <p
-                      lang={deck.front_lang}
-                      className="whitespace-pre-wrap font-display text-lg font-bold"
-                    >
-                      {card.front}
-                    </p>
-                    <p lang={deck.back_lang} className="whitespace-pre-wrap self-center text-muted">
-                      {card.back}
-                    </p>
+                    )}
                   </div>
-                  {canSpeak && (
-                    <button
-                      className="btn btn-plain px-2.5"
-                      aria-label={`Nghe: ${card.front}`}
-                      onClick={() => setError(speak(card.front, deck.front_lang) ?? '')}
-                    >
-                      <Icon name="sound" />
-                    </button>
-                  )}
-                  <button
-                    className="btn btn-plain px-2.5"
-                    aria-label={`Sửa thẻ: ${card.front}`}
-                    onClick={() => setEditingCard(card)}
-                  >
-                    <Icon name="edit" />
-                  </button>
-                  <button
-                    className="btn btn-plain btn-danger px-2.5 max-sm:hidden"
-                    aria-label={`Xóa thẻ: ${card.front}`}
-                    onClick={() => setDeleting(card)}
-                  >
-                    <Icon name="trash" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+                )}
+                <ul className="word-list">
+                  {[...drafts].reverse().map((draft) => (
+                    <li key={draft.id} className="word animate-rise flex-wrap">
+                      <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
+                        <p className="whitespace-pre-wrap font-display text-lg font-bold">
+                          {draft.text.front}
+                        </p>
+                        <p className="whitespace-pre-wrap self-center text-muted">
+                          {draft.text.back}
+                        </p>
+                      </div>
+                      {draft.error ? (
+                        <div className="flex w-full flex-wrap items-center justify-end gap-2 pb-1">
+                          <p role="alert" className="mr-auto text-sm text-red">
+                            {draft.error}
+                          </p>
+                          <button className="btn btn-plain" onClick={() => discardDraft(draft)}>
+                            Bỏ thẻ này
+                          </button>
+                          <button className="btn" onClick={() => retryDraft(draft.id)}>
+                            Lưu lại
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="pr-3 text-sm text-muted">
+                          {online ? 'Đang lưu…' : 'Chờ có mạng'}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                  {cards.map((card) => (
+                    <li key={card.id} className="word">
+                      {canSpeak && (
+                        <button
+                          className="btn btn-plain px-2.5"
+                          aria-label={`Nghe: ${card.front}`}
+                          onClick={() => setError(speak(card.front, deck.front_lang) ?? '')}
+                        >
+                          <Icon name="sound" />
+                        </button>
+                      )}
+                      <div className="grid min-w-0 flex-1 gap-x-4 py-2 [overflow-wrap:anywhere] sm:grid-cols-2">
+                        <p
+                          lang={deck.front_lang}
+                          className="whitespace-pre-wrap font-display text-lg font-bold"
+                        >
+                          {card.front}
+                        </p>
+                        <p
+                          lang={deck.back_lang}
+                          className="whitespace-pre-wrap self-center text-muted"
+                        >
+                          {card.back}
+                        </p>
+                      </div>
+                      <button
+                        className="btn btn-plain px-2.5"
+                        aria-label={`Sửa thẻ: ${card.front}`}
+                        onClick={() => setEditingCard(card)}
+                      >
+                        <Icon name="edit" />
+                      </button>
+                      <button
+                        className="btn btn-plain btn-danger px-2.5 max-sm:hidden"
+                        aria-label={`Xóa thẻ: ${card.front}`}
+                        onClick={() => setDeleting(card)}
+                      >
+                        <Icon name="trash" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            }
+          />
 
           {!wide && (
             <button
@@ -361,8 +371,22 @@ export function DeckPage() {
               Thẻ <strong>{deleting.front}</strong> sẽ bị xóa hẳn.
             </ConfirmDialog>
           )}
-        </div>
+        </>
       )}
     </main>
+  )
+}
+
+/** One way to study, as a line in the table of contents. */
+function ContentsLine({ to, icon, label }: { to: string; icon: IconName; label: string }) {
+  return (
+    <li>
+      <Link to={to} viewTransition className="contents-line">
+        <Icon name={icon} />
+        {label}
+        <span aria-hidden="true" className="contents-dots" />
+        <Icon name="next" />
+      </Link>
+    </li>
   )
 }

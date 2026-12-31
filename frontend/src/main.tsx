@@ -4,6 +4,8 @@ import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from 'react-
 import { RouterProvider } from 'react-router/dom'
 import './index.css'
 import { BadgeNews } from './components/BadgeNews'
+import { OpeningBook } from './components/OpeningBook'
+import { PetCat } from './components/PetCat'
 import { SaveProblem } from './components/SaveProblem'
 import { DeckPage } from './pages/DeckPage'
 import { Dictation } from './pages/Dictation'
@@ -15,6 +17,8 @@ function Layout() {
   return (
     <>
       <Outlet />
+      <PetCat />
+      <OpeningBook />
       <SaveProblem />
       <BadgeNews />
       {/* The list of decks keeps its place, however the user comes back to it. */}

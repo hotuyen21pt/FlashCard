@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { DeckForm } from '../components/DeckForm'
-import { CoverArt } from '../components/CoverArt'
 import { Dialog } from '../components/Dialog'
-import { Cat } from '../components/Cat'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { TreeCaption } from '../components/GrowingTree'
 import { Scenery } from '../components/Scenery'
+import { Book, DeskCalendar, Headphones, NewBook, Ornament, ShelfThing } from '../components/Shelf'
 import { SkinPicker } from '../components/SkinPicker'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Icon } from '../components/Icon'
-import { api, errorText } from '../lib/api'
-import { accent, accentStyle, morphStyle, pictureOf } from '../lib/accent'
-import { deckName, formatDate } from '../lib/format'
-import { BADGES, syncProgress, useProgress } from '../lib/progress'
+import { api, errorText, type Deck } from '../lib/api'
+import { accent } from '../lib/accent'
+import { useCat } from '../lib/cat'
+import { deckName } from '../lib/format'
+import { useMedia } from '../lib/media'
+import { syncProgress, useProgress } from '../lib/progress'
 import {
   hasDecks,
   isProblem,
@@ -24,6 +25,19 @@ import {
   useDecks,
   useOnline,
 } from '../lib/store'
+
+/** What fits on one tier, on a phone and on wider screens. */
+const PER_TIER = [4, 7]
+const MIN_TIERS = 2
+
+/** The books spread evenly, so that no tier stays empty while another is full. */
+function tiersOf(decks: Deck[], perTier: number) {
+  // The last place, null, is for the next book.
+  const places = [...decks, null]
+  const count = Math.max(MIN_TIERS, Math.ceil(places.length / perTier))
+  const size = Math.ceil(places.length / count)
+  return Array.from({ length: count }, (_, i) => places.slice(i * size, (i + 1) * size))
+}
 
 export function Home() {
   const navigate = useNavigate()
@@ -44,11 +58,19 @@ export function Home() {
       })
   }, [online])
 
-  const nextDeck = decks?.find((deck) => deck.due_count > 0)
+  const { streak, tree } = useProgress()
+  // It sleeps until something was studied today.
+  useCat(tree.grewToday ? 'calm' : 'asleep')
+
+  // The deck with the most to do comes first in the button; the shelf keeps its order.
+  const nextDeck = decks
+    ?.filter((deck) => deck.due_count > 0)
+    .reduce<Deck | undefined>((a, b) => (a && a.due_count >= b.due_count ? a : b), undefined)
+  const perTier = PER_TIER[useMedia('(min-width: 40rem)') ? 1 : 0]
   const due = decks?.reduce((sum, deck) => sum + deck.due_count, 0) ?? 0
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-5">
+    <main className="mx-auto max-w-6xl px-4 py-5">
       <Scenery />
       <header className="mb-5 flex items-center gap-3">
         <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
@@ -69,14 +91,11 @@ export function Home() {
       {!decks && !error && <Skeleton className="h-56" count={2} />}
       {decks && (
         <>
-          <section
-            style={accent('#6b4fb3')}
-            className={`${rise} relative flex min-h-56 items-center overflow-hidden hero rounded-3xl p-5 sm:p-10`}
-          >
-            <div className="relative z-10 w-full max-w-lg">
-              <p className="title w-fit text-4xl leading-tight sm:text-5xl">
+          <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_38rem]">
+            <section style={accent('#6b4fb3')} className={`${rise} pt-4 lg:pt-16`}>
+              <p className="title w-fit max-w-xl text-[2.75rem] leading-[1.08] sm:text-6xl lg:text-5xl xl:text-6xl">
                 {decks.length === 0
-                  ? 'Chưa có bộ thẻ nào'
+                  ? 'Kệ sách còn trống'
                   : due > 0
                     ? `Hôm nay có ${due} thẻ cần ôn`
                     : 'Hôm nay đã ôn xong'}
@@ -84,95 +103,53 @@ export function Home() {
               {decks.length === 0 && (
                 <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
               )}
-              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:flex">
-                {nextDeck && (
+              {nextDeck && (
+                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
                   <Link
                     to={`/decks/${nextDeck.id}/study?due=1`}
                     viewTransition
-                    className="btn btn-white max-sm:col-span-2 max-sm:min-h-13 max-sm:text-lg"
+                    className="btn btn-go min-h-14 rounded-full px-8 text-lg"
                   >
                     <Icon name="play" />
                     Bắt đầu ôn
                   </Link>
-                )}
-                <button
-                  className="btn btn-stage whitespace-nowrap px-1 max-sm:gap-1.5 sm:px-4"
-                  onClick={() => setCreating(true)}
-                >
-                  <Icon name="plus" />
-                  Tạo bộ thẻ
-                </button>
-                <Link
-                  to="/dictation"
-                  viewTransition
-                  className="btn btn-stage whitespace-nowrap px-1 max-sm:gap-1.5 sm:px-4"
-                >
-                  <Icon name="headphones" />
-                  Chép chính tả
-                </Link>
-              </div>
-            </div>
-            <HeroCards />
-          </section>
-          <JourneyLink className={rise} />
-          <ul className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {decks.map((deck, i) => (
-              <li
-                key={deck.id}
-                className={rise}
-                style={{ ...accentStyle(deck), animationDelay: `${Math.min(i, 8) * 50}ms` }}
-              >
-                <article className="deck h-full">
-                  <div
-                    style={morphStyle(deck.id)}
-                    className="cover morph flex h-full min-h-40 flex-col sm:min-h-48 overflow-hidden rounded-2xl p-5 shadow-[0_14px_28px_-12px_rgb(11_16_32/.45)]"
-                  >
-                    <CoverArt picture={pictureOf(deck)} />
-                    {/* How much of the deck is not waiting for a review. */}
-                    {deck.card_count > 0 && (
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-x-0 bottom-0 h-1.5 bg-white/50 dark:bg-black/30"
-                      >
-                        <span
-                          className="block h-full origin-left bg-accent-line transition-transform duration-500"
-                          style={{ transform: `scaleX(${1 - deck.due_count / deck.card_count})` }}
-                        />
-                      </span>
-                    )}
-                    <p className="text-sm">{formatDate(deck.study_date)}</p>
-                    <h2 className="title w-fit text-2xl leading-snug [overflow-wrap:anywhere]">
-                      {/* The link covers the whole box. */}
-                      <Link
-                        to={`/decks/${deck.id}`}
-                        viewTransition
-                        className="line-clamp-3 after:absolute after:inset-0 after:rounded-2xl"
-                      >
-                        {deckName(deck)}
-                      </Link>
-                    </h2>
-                    <div className="mt-auto flex min-h-11 items-center justify-between gap-2 pt-4">
-                      <span>
-                        {deck.card_count} thẻ
-                        {deck.card_count > 0 && deck.due_count === 0 && ', đã ôn xong'}
-                      </span>
-                      {deck.due_count > 0 && (
-                        <Link
-                          to={`/decks/${deck.id}/study?due=1`}
-                          viewTransition
-                          className="btn btn-white relative rounded-full"
-                        >
-                          Ôn {deck.due_count} thẻ
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              </li>
-            ))}
-          </ul>
+                  <p className="min-w-0 text-ink">
+                    {nextDeck.due_count} thẻ trong <strong>{deckName(nextDeck)}</strong>
+                  </p>
+                </div>
+              )}
+            </section>
+            <section className="bookcase" aria-label="Kệ sách">
+              <span aria-hidden="true" className="bookcase-top" data-perch="case" />
+              {tiersOf(decks, perTier).map((places, i) => (
+                <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
+                  {places.map((deck) =>
+                    deck ? (
+                      <Book key={deck.id} deck={deck} className={rise} />
+                    ) : (
+                      <NewBook key="new" onClick={() => setCreating(true)} />
+                    ),
+                  )}
+                  {perTier - places.length >= 2 && <Ornament kind={i} />}
+                  {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
+                </ul>
+              ))}
+              <ul className="tier tier-low" aria-label="Góc học thêm">
+                <ShelfThing to="/dictation" label="Chép chính tả">
+                  <Headphones />
+                </ShelfThing>
+                <ShelfThing to="/journey" label="Hành trình">
+                  <DeskCalendar streak={streak} />
+                </ShelfThing>
+                {/* An empty place, where the cat sits until someone moves it. */}
+                <li aria-hidden="true" className="shelf-item ml-auto w-16 min-w-0 shrink">
+                  <span className="w-full" data-perch="shelf" data-perch-at="0.5" />
+                </li>
+              </ul>
+            </section>
+          </div>
           {/* Room to see the picture, where the user's tree grows. */}
-          <div className="mt-12 flex min-h-80 items-end justify-center">
+          <div className="mt-10 flex min-h-96 items-end justify-center">
             <TreeCaption />
           </div>
         </>
@@ -194,61 +171,5 @@ export function Home() {
         </Dialog>
       )}
     </main>
-  )
-}
-
-/** The cat sleeps on it until something was studied today. */
-function JourneyLink({ className }: { className: string }) {
-  const { streak, badges, tree } = useProgress()
-  const earned = BADGES.filter((badge) => badges[badge.id]).length
-  return (
-    <div className={`${className} relative mt-14`}>
-      <span className="absolute bottom-full right-6 -mb-0.5">
-        <Cat mood={tree.grewToday ? 'happy' : 'asleep'} />
-      </span>
-      <Link
-        to="/journey"
-        viewTransition
-        className="sheet flex min-h-14 flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl px-4 py-3 transition hover:brightness-95 sm:px-6"
-      >
-        <span className="flex items-center gap-1.5 font-semibold">
-          <span className="text-[#c2410c] dark:text-[#ffb15c]">
-            <Icon name="flame" />
-          </span>
-          {streak > 0 ? `${streak} ngày liền` : 'Học hôm nay để bắt đầu chuỗi'}
-        </span>
-        <span className="text-muted">
-          {earned} / {BADGES.length} huy hiệu
-        </span>
-        <span className="ml-auto flex items-center gap-1 text-sm font-medium">
-          <span className="max-sm:sr-only">Hành trình của bạn</span>
-          <Icon name="next" />
-        </span>
-      </Link>
-    </div>
-  )
-}
-
-const HERO_CARDS: [letter: string, color: string, place: string][] = [
-  ['あ', '#17758a', 'right-52 top-12 -rotate-12'],
-  ['Ă', '#c8434d', 'right-28 top-7 rotate-2'],
-  ['Aa', '#2f66b0', 'right-6 top-14 rotate-12'],
-]
-
-function HeroCards() {
-  return (
-    <div aria-hidden="true" className="hidden md:block">
-      {HERO_CARDS.map(([letter, color, place], i) => (
-        <div key={letter} className={`absolute ${place}`}>
-          <div
-            className="animate-rise flex h-44 w-32 flex-col overflow-hidden rounded-xl bg-white shadow-xl"
-            style={{ ...accent(color), animationDelay: `${150 + i * 90}ms` }}
-          >
-            <span className="h-7 border-b-2 border-accent" />
-            <span className="m-auto font-display text-5xl font-bold text-accent">{letter}</span>
-          </div>
-        </div>
-      ))}
-    </div>
   )
 }

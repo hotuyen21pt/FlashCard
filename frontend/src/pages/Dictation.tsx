@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Icon } from '../components/Icon'
 import { LanguageSelect } from '../components/LanguageSelect'
 import { Marked } from '../components/Marked'
+import { Notebook } from '../components/Notebook'
 import { MusicPlayer } from '../components/MusicPlayer'
 import { Scenery } from '../components/Scenery'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -53,32 +54,37 @@ export function Dictation() {
           <ThemeToggle />
         </div>
       </div>
-      <section className="overflow-hidden rounded-3xl bg-paper text-ink shadow-[0_18px_36px_-16px_rgb(11_16_32/.5)]">
-        <div className="cover flex items-center gap-3 px-4 py-4 sm:px-6">
-          <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
-            <Icon name="headphones" />
-          </span>
-          <h1 className="title text-2xl sm:text-3xl">Chép chính tả</h1>
-        </div>
-        <div className="p-4 sm:p-6">
-          {!canSpeak ? (
-            <p>Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome, Edge hoặc Safari.</p>
-          ) : sentences ? (
-            <Practice
-              key={round}
-              sentences={sentences}
-              lang={passage.lang}
-              onRestart={start}
-              onLeave={() => {
-                stopSpeaking()
-                setSentences(null)
-              }}
-            />
-          ) : (
-            <Setup passage={passage} onChange={setPassage} onStart={start} />
-          )}
-        </div>
-      </section>
+      <Notebook
+        className="mt-11"
+        left={
+          <>
+            <div className="cover notebook-cover flex items-center gap-3 px-5 pb-8 pt-8 sm:px-8">
+              <span className="grid size-10 shrink-0 -rotate-6 place-items-center rounded-xl bg-white text-accent shadow-md">
+                <Icon name="headphones" />
+              </span>
+              <h1 className="title text-4xl sm:text-5xl">Chép chính tả</h1>
+            </div>
+            <div className="p-4 sm:p-6">
+              {!canSpeak ? (
+                <p>Trình duyệt này không đọc được thành tiếng. Hãy thử Chrome, Edge hoặc Safari.</p>
+              ) : sentences ? (
+                <Practice
+                  key={round}
+                  sentences={sentences}
+                  lang={passage.lang}
+                  onRestart={start}
+                  onLeave={() => {
+                    stopSpeaking()
+                    setSentences(null)
+                  }}
+                />
+              ) : (
+                <Setup passage={passage} onChange={setPassage} onStart={start} />
+              )}
+            </div>
+          </>
+        }
+      />
     </main>
   )
 }

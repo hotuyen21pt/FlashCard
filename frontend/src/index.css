@@ -9,9 +9,6 @@
    own --accent; every tint below is mixed from it, for day and for night. */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-/* Tall enough for the cat above the card. */
-@custom-variant tall (@media (height >= 41rem));
-
 @theme {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', 'Be Vietnam Pro', sans-serif;
@@ -76,13 +73,12 @@
     --sand: #f3dfb0;
     --sun: #ffcf6b;
     --sky-low: transparent;
-    --hero-1: #ffe5a6;
-    --hero-2: #ffd0b5;
-    --hero-3: #f8c8e0;
     --fur: #f0a35c;
     --belly: #fff1dc;
     --stripe: #c9742f;
     /* Squares of the study calendar: one hue, darker for more answers. */
+    --wood: #d7a574;
+    --wood-dark: #b07f50;
     --day-0: #e4eaee;
     --day-1: #b5dcc4;
     --day-2: #7cbf98;
@@ -124,10 +120,9 @@
     --fruit: #ff9aa0;
     --bloom: 0.68 0.14;
     --sand: #4a4a55;
-    --hero-1: #26345a;
-    --hero-2: #3a3068;
-    --hero-3: #552d5c;
     /* At night more answers are lighter, so that they stand out in the same way. */
+    --wood: #6b4d38;
+    --wood-dark: #48331f;
     --day-0: #2b3653;
     --day-1: #24564a;
     --day-2: #2f7d60;
@@ -137,6 +132,8 @@
 
   /* The other looks. Each one changes the desk, the hills and the banner. */
   :root[data-theme='light'][data-skin='sakura'] {
+    --wood: #d99a93;
+    --wood-dark: #b5736f;
     --color-desk: #fdeaf1;
     --color-line: #dfc0cd;
     --color-rule: #f0d9e2;
@@ -146,11 +143,10 @@
     --tree: #ef8fb1;
     --trunk: #8d6470;
     --roof: #b5607f;
-    --hero-1: #ffe1ea;
-    --hero-2: #fccfdf;
-    --hero-3: #e6cdf5;
   }
   :root[data-theme='dark'][data-skin='sakura'] {
+    --wood: #6d4152;
+    --wood-dark: #4a2a39;
     --color-desk: #20152a;
     --color-paper: #32233f;
     --color-line: #64496f;
@@ -160,20 +156,18 @@
     --hill-near: #331c39;
     --tree: #8a466b;
     --trunk: #2b1b30;
-    --hero-1: #4c2549;
-    --hero-2: #452a62;
-    --hero-3: #6a2c52;
   }
   :root[data-theme='light'][data-skin='ocean'] {
+    --wood: #cdb48c;
+    --wood-dark: #a58b62;
     --color-desk: #d8f1f6;
     --hill-far: #a5dcea;
     --hill-mid: #7cc7dc;
     --hill-near: #f0dcae;
-    --hero-1: #c3f0ee;
-    --hero-2: #b5e0f6;
-    --hero-3: #cdd3fa;
   }
   :root[data-theme='dark'][data-skin='ocean'] {
+    --wood: #4e5a69;
+    --wood-dark: #343f50;
     --color-desk: #08192a;
     --color-paper: #12304a;
     --color-line: #33587a;
@@ -181,11 +175,10 @@
     --hill-far: #0f3350;
     --hill-mid: #124563;
     --hill-near: #37405a;
-    --hero-1: #0f4a5c;
-    --hero-2: #1a3d6e;
-    --hero-3: #37357a;
   }
   :root[data-theme='light'][data-skin='forest'] {
+    --wood: #a77b50;
+    --wood-dark: #7c5836;
     --color-desk: #e3f0e2;
     --color-line: #b9ccb8;
     --color-rule: #d2e1d1;
@@ -195,11 +188,10 @@
     --tree: #2b5f45;
     --trunk: #4f3b2b;
     --own-tree: #7cc36a;
-    --hero-1: #e6f0b4;
-    --hero-2: #c4e6b8;
-    --hero-3: #aee0cf;
   }
   :root[data-theme='dark'][data-skin='forest'] {
+    --wood: #51402b;
+    --wood-dark: #372b1c;
     --color-desk: #0c1713;
     --color-paper: #182b24;
     --color-line: #3a5a4c;
@@ -210,9 +202,6 @@
     --tree: #1c4b38;
     --trunk: #1c211c;
     --own-tree: #4c9f63;
-    --hero-1: #1b4436;
-    --hero-2: #23503a;
-    --hero-3: #3d4c1e;
   }
   :root[data-theme='light'][data-skin='paper'] {
     --color-desk: #f4ead7;
@@ -227,9 +216,6 @@
     --own-tree: #6f8f56;
     --roof: #b0694b;
     --cloud: #fffaf0cc;
-    --hero-1: #fbe7bd;
-    --hero-2: #f3d6b0;
-    --hero-3: #ecc9b4;
   }
   :root[data-theme='dark'][data-skin='paper'] {
     --color-desk: #1c1814;
@@ -243,9 +229,6 @@
     --tree: #544b2f;
     --trunk: #231c15;
     --cloud: #3a3226;
-    --hero-1: #4d3a20;
-    --hero-2: #55331f;
-    --hero-3: #52282a;
   }
   html:has(dialog[open]) {
     overflow: hidden;
@@ -281,6 +264,10 @@
   }
   .btn-primary {
     @apply border-accent bg-fill-deep font-semibold text-on-fill not-disabled:hover:border-accent-line not-disabled:hover:brightness-95;
+  }
+  /* The one thing to do next: yellow with black text, by day and by night. */
+  .btn-go {
+    @apply border-transparent bg-[#ffd24a] font-bold text-[#111111] shadow-[0_3px_0_#d9a516] not-disabled:hover:border-transparent not-disabled:hover:bg-[#ffdb6b] not-disabled:active:translate-y-0.5 not-disabled:active:shadow-none;
   }
   .btn-plain {
     @apply border-transparent bg-transparent not-disabled:hover:border-transparent not-disabled:hover:bg-ink/8;
@@ -324,13 +311,6 @@
   }
   .cover-art {
     @apply pointer-events-none absolute inset-0 -z-10 h-full w-full;
-  }
-  .hero {
-    @apply text-on-fill;
-    background:
-      radial-gradient(circle at 100% 100%, var(--shine) 0 9rem, transparent calc(9rem + 1px)),
-      radial-gradient(circle at 100% 100%, var(--shine) 0 15rem, transparent calc(15rem + 1px)),
-      linear-gradient(120deg, var(--hero-1), var(--hero-2) 55%, var(--hero-3));
   }
   /* Text that blends through three hues. All have the same lightness, so it
      reads equally well from end to end. */
@@ -598,14 +578,25 @@
     content: '';
   }
 
-  /* The garden and the calendar. */
+  /* The garden: plants on a strip of land that goes from edge to edge. */
+  .garden-land {
+    --land: color-mix(in oklab, var(--hill-mid), var(--tree) 20%);
+    @apply mt-4 pb-5;
+    background: linear-gradient(transparent 5.4rem, var(--land) 5.4rem);
+    border-image: linear-gradient(transparent 5.4rem, var(--land) 5.4rem) 0 fill / 0 / 0 100vw;
+    clip-path: inset(-1rem -100vw 0);
+  }
   .garden {
-    @apply grid gap-x-3 gap-y-2 px-4 pb-4 pt-6 sm:px-6;
-    grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
-    background: linear-gradient(
-      transparent,
-      color-mix(in oklab, #2b7a58 var(--garden, 18%), var(--color-paper)) 5rem
-    );
+    @apply flex min-h-24 flex-wrap justify-center gap-x-2 gap-y-4;
+  }
+  .garden > li {
+    @apply w-28;
+  }
+  .plant-label {
+    @apply mx-auto flex min-h-11 max-w-full flex-col justify-center rounded-md bg-paper px-2 py-1 text-sm font-medium text-ink shadow-md hover:underline;
+  }
+  .garden-ground {
+    @apply mx-auto mt-5 w-fit rounded-md bg-paper px-3 py-1.5 text-center text-sm text-ink;
   }
   .flower {
     --petal: oklch(from var(--accent) var(--bloom) h);
@@ -751,6 +742,353 @@
     --tree: color-mix(in srgb, var(--accent) 22%, transparent);
     --trunk: color-mix(in srgb, var(--accent) 22%, transparent);
   }
+  /* A bookcase: a wooden frame, a shaded back and one plank for each tier. */
+  .bookcase {
+    --size: 1;
+    --row: calc(14.25rem * var(--size) + 0.85rem);
+    --plank: 0.85rem;
+    --side: 0.7rem;
+    --back: color-mix(in oklab, var(--wood), white 58%);
+    @apply relative -mx-2 mb-4 rounded-t-lg sm:mx-0;
+    padding: 1rem var(--side) 0;
+    background:
+      linear-gradient(90deg, rgb(255 255 255 / 0.22), transparent 0.25rem) 0 0 / var(--side) 100%
+        no-repeat,
+      var(--wood);
+    box-shadow: 0 22px 34px -14px rgb(31 42 68 / 0.45);
+  }
+  [data-theme='dark'] .bookcase {
+    --back: color-mix(in oklab, var(--wood-dark), black 38%);
+  }
+  @media (width < 22.5rem) {
+    .bookcase {
+      --size: 0.88;
+    }
+  }
+  @media (width >= 40rem) {
+    .bookcase {
+      --size: 1.08;
+    }
+  }
+  /* The board on top, a little wider than the case. The cat can sit on it. */
+  .bookcase-top {
+    @apply absolute -inset-x-1.5 top-0 h-3 rounded-sm;
+    background: linear-gradient(var(--wood) 60%, var(--wood-dark) 60%);
+    box-shadow: 0 3px 5px rgb(0 0 0 / 0.18);
+  }
+  /* Feet. */
+  .bookcase::before,
+  .bookcase::after {
+    @apply absolute left-3 top-full h-3 w-8 rounded-b-md;
+    background: var(--wood-dark);
+    content: '';
+  }
+  .bookcase::after {
+    right: 0.75rem;
+    left: auto;
+  }
+  .tier {
+    @apply flex items-end gap-x-1 px-1.5;
+    background:
+      linear-gradient(var(--wood) 60%, var(--wood-dark) 60%) 0 100% / 100% var(--plank) no-repeat,
+      linear-gradient(rgb(0 0 0 / 0.24), transparent 2.25rem),
+      linear-gradient(
+        90deg,
+        rgb(0 0 0 / 0.16),
+        transparent 1rem calc(100% - 1rem),
+        rgb(0 0 0 / 0.16)
+      ),
+      var(--back);
+  }
+  .tier-low {
+    --row: 9.5rem;
+  }
+  .shelf-item {
+    @apply flex shrink-0 items-end;
+    height: var(--row);
+    padding-bottom: var(--plank);
+  }
+  .shelf-ornament {
+    @apply ml-auto;
+  }
+  .shelf-ornament + .shelf-ornament {
+    @apply ml-0;
+  }
+  .shelf-ornament svg {
+    width: calc(4.25rem * var(--size));
+  }
+  .deck {
+    @apply relative;
+    width: calc(var(--thick) * var(--size));
+  }
+  /* Old bindings: quiet leather and cloth, gold lines, and a paper label with black text. */
+  .binding {
+    --gold: #cfae6d;
+    --board: oklch(from var(--accent) 0.43 0.045 h);
+    --lines:
+      linear-gradient(var(--gold) 0 0) 0 0.5rem / 100% 2px no-repeat,
+      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.5rem) / 100% 2px no-repeat;
+    background: var(--lines), var(--round, linear-gradient(transparent 0 0)), var(--board);
+  }
+  /* Linen, with threads. */
+  .binding[data-binding='cloth'] {
+    --board:
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px),
+      oklch(from var(--accent) 0.62 0.04 h);
+    --gold: #f1e6cd;
+  }
+  /* Darker, with double lines. */
+  .binding[data-binding='gilt'] {
+    --board: oklch(from var(--accent) 0.33 0.04 h);
+    --lines:
+      linear-gradient(var(--gold) 0 0) 0 0.35rem / 100% 1px no-repeat,
+      linear-gradient(var(--gold) 0 0) 0 0.6rem / 100% 2px no-repeat,
+      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.6rem) / 100% 2px no-repeat,
+      linear-gradient(var(--gold) 0 0) 0 calc(100% - 0.35rem) / 100% 1px no-repeat;
+  }
+  .spine {
+    --round: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.34),
+      transparent 20%,
+      rgb(255 255 255 / 0.16) 36%,
+      transparent 58%,
+      rgb(0 0 0 / 0.3)
+    );
+    @apply relative flex flex-col items-center gap-1.5 rounded-t-[0.3rem] rounded-b-xs px-1.5 pb-4 pt-4;
+    height: calc(var(--tall) * var(--size));
+    box-shadow: 2px 0 4px rgb(0 0 0 / 0.22);
+    transition: translate 0.3s var(--ease-spring);
+  }
+
+  /* A book on its way from the shelf to the page of its deck. */
+  .flight {
+    @apply pointer-events-none fixed inset-0 z-50 overflow-hidden;
+  }
+  .flying-book {
+    @apply absolute left-0 top-0;
+    transform-origin: 0 50%;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .flying-book > * {
+    @apply absolute inset-0;
+    transform-origin: 0 50%;
+  }
+  .flying-book > .book-side {
+    inset: 0 100% auto auto;
+    transform-origin: 100% 0;
+  }
+  .book-leaf {
+    transform-style: preserve-3d;
+  }
+  .book-leaf > * {
+    @apply absolute inset-0;
+    backface-visibility: hidden;
+  }
+  .book-cover {
+    --round: linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.3),
+      rgb(255 255 255 / 0.14) 4%,
+      rgb(0 0 0 / 0.22) 8%,
+      transparent 12%
+    );
+    @apply flex flex-col items-center justify-between rounded-r-md px-[14%] pb-[16%] pt-[22%];
+  }
+  .book-cover .spine-mark {
+    @apply size-14;
+  }
+  .book-cover-label {
+    @apply flex w-full flex-col items-center gap-1 rounded-sm bg-[#f7efdd] px-3 py-5 text-center text-[#111111] [overflow-wrap:anywhere];
+    box-shadow:
+      inset 0 0 0 4px #f7efdd,
+      inset 0 0 0 5px #cbb488;
+  }
+  .book-sheet {
+    @apply rounded-r-md bg-paper;
+    background-image:
+      linear-gradient(90deg, rgb(20 30 50 / 0.16), transparent 9%),
+      repeating-linear-gradient(transparent 0 1.7rem, var(--color-line) 1.7rem calc(1.7rem + 1px));
+  }
+  .book-endpaper {
+    transform: rotateY(180deg);
+  }
+  .notebook {
+    transition: opacity 0.12s;
+  }
+  [data-opening] :is(.notebook, .pet) {
+    opacity: 0;
+  }
+  .spine-label {
+    @apply flex min-h-0 w-full flex-1 flex-col items-center gap-1 rounded-[2px] bg-[#f7efdd] py-1.5 text-[#111111];
+    box-shadow:
+      inset 0 0 0 2px #f7efdd,
+      inset 0 0 0 3px #cbb488;
+  }
+  .spine-mark {
+    @apply size-5 shrink-0;
+    color: var(--gold);
+  }
+  .spine-title {
+    @apply flex min-h-0 flex-1 items-center overflow-hidden text-center font-display font-bold leading-[1.1];
+    font-size: calc(0.9375rem * var(--size));
+    writing-mode: vertical-rl;
+  }
+  .spine-title-long {
+    font-size: calc(0.75rem * var(--size));
+  }
+  .due-slip {
+    @apply absolute bottom-[calc(100%-0.5rem)] left-1/2 flex h-13 w-11 -translate-x-1/2 flex-col items-center gap-0.5 rounded-t-md border border-b-0 border-[#d8c9a8] bg-[#fffaf0] pt-1.5 text-[#111111] transition-transform duration-300 ease-spring;
+  }
+  .deck:has(.spine:active) .spine,
+  .new-book:active {
+    translate: 0 -0.5rem;
+  }
+  @media (hover: hover) {
+    .deck:hover .spine,
+    .new-book:hover {
+      translate: 0 -0.6rem;
+    }
+    .deck:hover .due-slip {
+      transform: translateY(-0.9rem);
+    }
+  }
+  .new-book {
+    @apply flex flex-col items-center gap-2 rounded-t-md border-2 border-b-0 border-dashed border-ink/50 bg-paper/75 pt-3 text-ink;
+    width: calc(3.25rem * var(--size));
+    height: calc(9.375rem * var(--size));
+    transition: translate 0.3s var(--ease-spring);
+  }
+  .shelf-thing {
+    @apply flex w-26 flex-col items-center rounded-lg transition-transform duration-300 ease-spring hover:-translate-y-1;
+  }
+  .shelf-tag {
+    @apply -mt-1 whitespace-nowrap rounded-sm border border-line bg-paper px-1.5 py-0.5 text-center text-[0.8125rem] font-semibold leading-tight text-ink;
+  }
+  .desk-calendar {
+    @apply relative flex h-20 w-18 flex-col items-center justify-center rounded-md bg-white pt-3 text-[#111111] shadow-md;
+    border-top: 0.9rem solid #d9705f;
+  }
+
+  /* An open notebook. */
+  .notebook {
+    --rings: 1.6rem;
+    @apply relative rounded-2xl bg-paper text-ink;
+    box-shadow:
+      0 5px 0 -1px var(--color-paper),
+      0 6px 0 -1px var(--color-line),
+      0 10px 0 -3px var(--color-paper),
+      0 11px 0 -3px var(--color-line),
+      0 26px 40px -16px rgb(11 16 32 / 0.45);
+  }
+  .notebook-page {
+    @apply flex flex-col;
+  }
+  .notebook-rings {
+    @apply pointer-events-none absolute inset-x-6 -top-3 z-10 h-6;
+    background: linear-gradient(#f7f9fb, #8b97a5 45%, #dfe5ea 60%, #76828f);
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='24'%3E%3Crect x='9' width='7' height='24' rx='3.5'/%3E%3C/svg%3E")
+      0 0 / 26px 24px repeat-x;
+  }
+  .notebook-cover {
+    @apply relative;
+    border-radius: 1rem 1rem 50% 50% / 1rem 1rem 1.6rem 1.6rem;
+  }
+  @media (width >= 64rem) {
+    .notebook-open {
+      display: grid;
+      grid-template-columns: 27rem minmax(0, 1fr);
+      /* The fold in the middle. */
+      background-image: linear-gradient(
+        90deg,
+        transparent calc(27rem - 2.2rem),
+        rgb(20 30 50 / 0.13) 27rem,
+        transparent calc(27rem + 2.2rem)
+      );
+    }
+    .notebook-open > .notebook-page {
+      @apply px-3;
+    }
+    .notebook-open .notebook-cover {
+      @apply -mx-3;
+      border-radius: 1rem 0 50% 50% / 1rem 0 1.6rem 1.6rem;
+    }
+    .notebook-open > .notebook-rings {
+      @apply inset-x-auto inset-y-6 h-auto w-7;
+      left: calc(27rem - 0.875rem);
+      background: linear-gradient(90deg, #f7f9fb, #8b97a5 45%, #dfe5ea 60%, #76828f);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='30'%3E%3Crect y='11' width='28' height='7' rx='3.5'/%3E%3C/svg%3E")
+        0 0 / 28px 30px repeat-y;
+    }
+  }
+  /* The ways to study, as a table of contents. */
+  .contents-line {
+    @apply -mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 font-medium transition hover:bg-accent-soft;
+  }
+  .contents-dots {
+    @apply flex-1 translate-y-1 border-b-2 border-dotted border-line;
+  }
+  .option-box {
+    @apply grid size-5 place-items-center rounded border border-muted;
+  }
+  .option:has(:focus-visible) {
+    outline: 3px solid #2f6fb3;
+    outline-offset: 2px;
+  }
+  /* Words on ruled lines, with a margin for the loudspeaker. */
+  .word-list {
+    @apply min-h-40 flex-1 pb-8 pt-2 max-lg:mt-5 max-lg:border-t max-lg:border-rule lg:pt-4;
+    background: linear-gradient(#e5484d66 0 0) 3.35rem 0 / 1.5px 100% no-repeat;
+  }
+  .word {
+    @apply relative flex min-h-14 items-center border-b border-rule py-1 pl-16 pr-1.5 transition-colors hover:bg-accent/6;
+  }
+  .word > .btn:first-child {
+    @apply absolute left-1 top-1/2 -translate-y-1/2;
+  }
+  .notebook .composer {
+    @apply shadow-none;
+  }
+
+  /* A sign on two posts. */
+  .sign {
+    @apply relative rounded-lg border-2 bg-paper text-ink;
+    border-color: var(--wood-dark);
+  }
+  .sign::before {
+    @apply absolute inset-x-10 top-full h-5 border-x-8;
+    border-color: var(--wood-dark);
+    content: '';
+  }
+
+  /* The four ratings stand on the bottom edge of the screen, in reach of the thumb. */
+  .ratings {
+    @apply -mx-4 grid h-full grid-cols-4 gap-1 px-1 sm:mx-0;
+  }
+  .rating {
+    @apply animate-rise flex min-h-22 touch-manipulation items-center justify-center gap-1.5 rounded-t-3xl border-t-4 border-accent-line bg-accent-soft font-display text-lg font-bold text-ink transition-transform hover:-translate-y-1 active:translate-y-1;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* The cat can be picked up. */
+  .pet {
+    @apply z-30 block cursor-grab touch-none select-none rounded-xl;
+    view-transition-name: pet;
+    -webkit-touch-callout: none;
+  }
+  .pet[data-walk] {
+    transition: translate 0.7s var(--ease-settle);
+  }
+  .pet[data-held] {
+    @apply z-40 cursor-grabbing;
+  }
+  .cat-held {
+    transform-origin: 32px 6px;
+    rotate: var(--swing, 0deg);
+    transition: rotate 0.35s var(--ease-spring);
+  }
+
   /* A small box that opens from a button. */
   .panel {
     @apply rounded-2xl border border-line bg-paper text-ink shadow-[0_18px_40px_-10px_rgb(11_16_32/.5)];
@@ -780,38 +1118,6 @@
       margin: 0;
     }
   }
-
-  /* A deck on the home page: a coloured box with cards sticking out of it.
-     They pop up when the pointer is over the box. */
-  .deck {
-    @apply relative transition-transform duration-300 ease-settle;
-  }
-  .deck::before,
-  .deck::after {
-    @apply absolute inset-x-0 top-0 h-28 rounded-xl border border-line border-t-4 bg-paper transition-transform duration-400 ease-spring;
-    border-top-color: var(--accent);
-    content: '';
-  }
-  .deck::before {
-    transform: translateY(-18px) scaleX(0.88);
-  }
-  .deck::after {
-    transform: translateY(-9px) scaleX(0.94);
-  }
-  .deck > * {
-    @apply relative z-10;
-  }
-  @media (hover: hover) {
-    .deck:hover {
-      transform: translateY(4px);
-    }
-    .deck:hover::before {
-      transform: translateY(-40px) scaleX(0.88) rotate(-3deg);
-    }
-    .deck:hover::after {
-      transform: translateY(-24px) scaleX(0.94) rotate(2deg);
-    }
-  }
 }
 
 /* Between pages: a short cross-fade, while the box of a deck grows into place. */
@@ -824,7 +1130,7 @@
 .morph {
   view-transition-name: var(--morph);
 }
-[data-revealing] .morph {
+[data-revealing] :is(.morph, .pet) {
   view-transition-name: none;
 }
 
