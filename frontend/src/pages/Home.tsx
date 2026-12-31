@@ -38,7 +38,7 @@ import {
 
 /** What fits on one tier, on a phone and on wider screens. */
 const PER_TIER = [4, 7]
-const MIN_TIERS = 3
+const MIN_TIERS = 2
 
 /** The books spread evenly, so that no tier stays empty while another is full. */
 function tiersOf(decks: Deck[], perTier: number) {
@@ -93,9 +93,9 @@ export function Home() {
 
   return (
     <main className="flex min-h-dvh flex-col">
-      <div className="mx-auto w-full max-w-6xl px-4 pt-5">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-2 sm:pt-5">
         <Scenery />
-        <header className="mb-5 flex items-center gap-3">
+        <header className="mb-2 flex sm:mb-5 items-center gap-3">
           <img src="/icon.svg" alt="" className="size-9 -rotate-6 max-[25rem]:hidden" />
           <h1 className="title text-2xl">Flashcard</h1>
           <p className="ml-auto hidden text-sm text-ink sm:block">Không gian học chung</p>
@@ -114,9 +114,9 @@ export function Home() {
         {!decks && !error && <Skeleton className="h-56" count={2} />}
         {decks && (
           <>
-            <div className="grid grid-cols-1 gap-x-10 gap-y-12 lg:grid-cols-[minmax(0,1fr)_38rem]">
-              <section style={accent('#6b4fb3')} className={`${rise} pt-4 lg:pt-16`}>
-                <p className="title w-fit max-w-xl text-[2.75rem] leading-[1.08] sm:text-6xl lg:text-5xl xl:text-6xl">
+            <div className="grid grid-cols-1 gap-x-10 gap-y-4 sm:gap-y-12 lg:grid-cols-[minmax(0,1fr)_38rem]">
+              <section style={accent('#6b4fb3')} className={`${rise} sm:pt-4 lg:pt-16`}>
+                <p className="title w-fit max-w-xl text-[min(6.2vw,1.75rem)] leading-[1.15] sm:text-6xl sm:leading-[1.08] lg:text-5xl xl:text-6xl">
                   {decks.length === 0
                     ? 'Kệ sách còn trống'
                     : due > 0
@@ -126,49 +126,52 @@ export function Home() {
                 {decks.length === 0 && (
                   <p className="mt-3">Tạo bộ thẻ đầu tiên, chọn ngày rồi thêm từ bạn muốn học.</p>
                 )}
-                {nextDeck && (
-                  <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Link
-                      to={`/decks/${nextDeck.id}/study?due=1`}
-                      viewTransition
-                      className="btn btn-go min-h-14 rounded-full px-8 text-lg"
-                    >
-                      <Icon name="play" />
-                      Bắt đầu ôn
-                    </Link>
-                    <p className="min-w-0 text-ink">
-                      {nextDeck.due_count} thẻ trong <strong>{deckName(nextDeck)}</strong>
-                    </p>
-                  </div>
-                )}
-                {decks.length > 0 && (
-                  <form
-                    role="search"
-                    className="mt-6 max-w-md"
-                    onSubmit={(event) => {
-                      event.preventDefault()
-                      if (wanted && found.length > 0) navigate(`/decks/${found[0].id}`)
-                    }}
-                  >
-                    <SearchField
-                      label="Tìm sách theo tên"
-                      placeholder="Tìm sách theo tên"
-                      value={query}
-                      onChange={(value) => {
-                        setQuery(value)
-                        // Books that come back are simply there.
-                        setRise('')
+                {/* Side by side on phones, to leave the screen to the bookcase. */}
+                <div className="mt-2.5 max-sm:flex max-sm:gap-2 sm:mt-0">
+                  {nextDeck && (
+                    <div className="flex shrink-0 items-start gap-x-4 sm:mt-6 sm:items-center">
+                      <Link
+                        to={`/decks/${nextDeck.id}/study?due=1`}
+                        viewTransition
+                        className="btn btn-go min-h-12 shrink-0 rounded-full px-5 max-[22.5rem]:px-3.5 sm:min-h-14 sm:px-8 sm:text-lg"
+                      >
+                        <Icon name="play" />
+                        Bắt đầu ôn
+                      </Link>
+                      <p className="min-w-0 text-ink max-sm:hidden">
+                        {nextDeck.due_count} thẻ trong <strong>{deckName(nextDeck)}</strong>
+                      </p>
+                    </div>
+                  )}
+                  {decks.length > 0 && (
+                    <form
+                      role="search"
+                      className="min-w-0 max-w-md max-sm:flex-1 sm:mt-6"
+                      onSubmit={(event) => {
+                        event.preventDefault()
+                        if (wanted && found.length > 0) navigate(`/decks/${found[0].id}`)
                       }}
-                      className="rounded-full"
-                    />
-                    <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
-                      {wanted &&
-                        (found.length > 0
-                          ? `Tìm thấy ${found.length} cuốn`
-                          : 'Không có cuốn nào khớp')}
-                    </p>
-                  </form>
-                )}
+                    >
+                      <SearchField
+                        label="Tìm sách theo tên"
+                        placeholder="Tìm sách"
+                        value={query}
+                        onChange={(value) => {
+                          setQuery(value)
+                          // Books that come back are simply there.
+                          setRise('')
+                        }}
+                        className="rounded-full"
+                      />
+                      <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
+                        {wanted &&
+                          (found.length > 0
+                            ? `Tìm thấy ${found.length} cuốn`
+                            : 'Không có cuốn nào khớp')}
+                      </p>
+                    </form>
+                  )}
+                </div>
               </section>
               <section className="bookcase" aria-label="Kệ sách">
                 {/* The companion sits here until someone moves it: in sight, and clear of the text. */}

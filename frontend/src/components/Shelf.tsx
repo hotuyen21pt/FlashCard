@@ -137,7 +137,7 @@ export function NewBook({ onClick }: { onClick(): void }) {
 export function DeskCalendar({ streak }: { streak: number }) {
   return (
     <span aria-hidden="true" className="desk-calendar">
-      <span className="font-display text-3xl font-bold leading-none">{streak}</span>
+      <span className="font-display text-xl font-bold sm:text-3xl leading-none">{streak}</span>
       <span className="text-[0.6875rem] font-medium">ngày liền</span>
     </span>
   )
@@ -145,7 +145,7 @@ export function DeskCalendar({ streak }: { streak: number }) {
 
 export function Headphones() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 80 76" className="h-19 w-20" fill="none">
+    <svg aria-hidden="true" viewBox="0 0 80 76" className="h-13 w-14 sm:h-19 sm:w-20" fill="none">
       <path d="M12 50V40a28 28 0 0156 0v10" stroke="var(--color-ink)" strokeWidth="6" />
       <path d="M18 40a22 22 0 0144 0" stroke="var(--roof)" strokeWidth="4" opacity=".7" />
       <rect x="5" y="42" width="18" height="32" rx="8" fill="var(--roof)" />

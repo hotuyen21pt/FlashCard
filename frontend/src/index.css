@@ -833,6 +833,7 @@
     --pale: oklch(from var(--accent) 0.94 0.022 h);
     --mark: oklch(from var(--accent) 0.42 0.09 h);
     --print: #111111;
+    --sash: 2.65rem;
     --edge-light: rgb(255 255 255 / 0.28);
     color: var(--print);
     background: var(--round, linear-gradient(transparent 0 0)), var(--pattern, none), var(--cloth);
@@ -857,8 +858,8 @@
     --pattern:
       linear-gradient(var(--pale) 0 0) 0 0.85rem / 100% 2px no-repeat,
       linear-gradient(var(--tone) 0 0) 0 0 / 100% 0.85rem no-repeat,
-      linear-gradient(var(--pale) 0 0) 0 calc(100% - 2.65rem) / 100% 2px no-repeat,
-      linear-gradient(var(--tone) 0 0) 0 100% / 100% 2.65rem no-repeat;
+      linear-gradient(var(--pale) 0 0) 0 calc(100% - var(--sash)) / 100% 2px no-repeat,
+      linear-gradient(var(--tone) 0 0) 0 100% / 100% var(--sash) no-repeat;
   }
   /* A dotted strip at the top. */
   .binding[data-binding='dots'] {
@@ -985,6 +986,53 @@
   .desk-calendar {
     @apply relative flex h-20 w-18 flex-col items-center justify-center rounded-md bg-white pt-3 text-[#111111] shadow-md;
     border-top: 0.9rem solid #d9705f;
+  }
+  /* On phones the tiers share the height of the screen, so that the whole case is in sight. */
+  @media (width < 40rem) {
+    .bookcase {
+      /* The rest is what stands above the case, its low tier and its feet. */
+      --row: clamp(9.5rem, (100svh - 19.75rem) / 2, 14.25rem);
+      /* What the cards that are due take above a book. */
+      --slip: 1.75rem;
+      padding-top: 0.75rem;
+    }
+    .tier-low {
+      --row: 5.75rem;
+    }
+    .desk-calendar {
+      @apply h-14 w-16 pt-0;
+      border-top-width: 0.6rem;
+    }
+    .spine {
+      height: calc(var(--row) - var(--plank) - var(--slip) - (182px - var(--tall)) / 2);
+    }
+    .new-book {
+      height: calc(var(--row) - var(--plank) - var(--slip) - 0.5rem);
+    }
+    .flight .spine {
+      height: 100%;
+    }
+    .due-slip {
+      @apply h-9 w-12 flex-row items-baseline justify-center gap-1 pt-1;
+    }
+  }
+  /* Low screens: the name needs the room. The picture is on the cover. */
+  @media (width < 40rem) and (height < 48rem) {
+    .spine {
+      @apply gap-1 pb-2.5 pt-5;
+    }
+    .spine .spine-mark {
+      display: none;
+    }
+    .binding {
+      --sash: 0.5rem;
+    }
+    .spine-title {
+      font-size: 0.9375rem;
+    }
+    .spine-title-long {
+      font-size: 0.75rem;
+    }
   }
 
   /* An open notebook. */
