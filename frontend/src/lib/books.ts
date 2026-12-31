@@ -1,8 +1,9 @@
 // How the books stand on the shelf, and what they show about their cards.
 import type { Deck } from './api'
-import { localToday } from './format'
+import { deckName, localToday } from './format'
 import { saveShelf, type Shelf } from './progress'
 import { knownDeck } from './store'
+import { fit } from './tiers'
 
 /** A card counts as known when its next time is this far away. */
 const KNOWN_DAYS = 7
@@ -19,23 +20,60 @@ export function arrange(decks: Deck[], shelf?: Shelf): Deck[] {
   )
 }
 
+/** There are always two tiers, and room for one more book. */
+const MIN_TIERS = 2
+
+/** The books on their tiers. Until the user moves one, they are spread evenly. */
+export function onTiers(decks: Deck[], shelf: Shelf | undefined, room: number): Deck[][] {
+  const books = arrange(decks, shelf)
+  const count = Math.max(MIN_TIERS, Math.ceil((books.length + 1) / room))
+  const rows = Array.from({ length: count }, (): Deck[] => [])
+  const size = Math.ceil((books.length + 1) / count)
+  books.forEach((deck, i) => {
+    const tier = shelf?.tiers.length ? tierOf(shelf, deck.id) : Math.floor(i / size)
+    // A wider screen has fewer tiers.
+    rows[Math.min(tier, count - 1)].push(deck)
+  })
+  return fit(rows, room)
+}
+
+/** Pinned and new books are on the first one. */
+const tierOf = (shelf: Shelf, id: string) =>
+  shelf.pinned.includes(id) ? 0 : (shelf.tiers[shelf.order.indexOf(id)] ?? 0)
+
 /** Among the pinned books it becomes pinned, behind others it is not any more. */
-export function placeBook(order: string[], id: string, pinned: string[]) {
-  const others = order.filter((other) => other !== id)
-  const pins = others.filter((other) => pinned.includes(other))
-  const at = order.indexOf(id)
-  const isPinned = at < pins.length || (at === pins.length && pinned.includes(id))
+export function placeBook(rows: string[][], id: string, pinned: string[]) {
+  const order = rows.flat()
+  const pins = order.filter((other) => other !== id && pinned.includes(other))
+  const at = rows[0].indexOf(id)
+  const isPinned = at >= 0 && (at < pins.length || (at === pins.length && pinned.includes(id)))
   saveShelf(
     order,
     order.filter((other) => (other === id ? isPinned : pinned.includes(other))),
+    rows.flatMap((ids, tier) => ids.map(() => tier)),
+  )
+}
+
+/** By the day of each deck. Pinned books stay in front, and the tiers are filled evenly again. */
+export function sortByDay(decks: Deck[], pinned: string[], newestFirst: boolean) {
+  const sorted = [...decks].sort((a, b) => {
+    const days = a.study_date.localeCompare(b.study_date) * (newestFirst ? -1 : 1)
+    return days || deckName(a).localeCompare(deckName(b), 'vi', { numeric: true })
+  })
+  const ids = sorted.map(({ id }) => id)
+  saveShelf(
+    ids,
+    ids.filter((id) => pinned.includes(id)),
   )
 }
 
 export function setPinned(decks: Deck[], shelf: Shelf | undefined, id: string, on: boolean) {
   const pinned = (shelf?.pinned ?? []).filter((other) => other !== id)
+  const order = arrange(decks, shelf).map((deck) => deck.id)
   saveShelf(
-    arrange(decks, shelf).map((deck) => deck.id),
+    order,
     on ? [...pinned, id] : pinned,
+    shelf?.tiers.length ? order.map((other) => tierOf(shelf, other)) : [],
   )
 }
 

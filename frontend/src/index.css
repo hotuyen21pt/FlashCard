@@ -890,6 +890,16 @@
       --size: 0.88;
     }
   }
+  .sorter-button {
+    @apply min-h-12 shrink-0 px-3.5;
+  }
+  /* On phones it stands on the case, beside the companion. */
+  .bookcase .sorter {
+    @apply absolute bottom-[calc(100%+0.25rem)] left-1 z-2;
+  }
+  .bookcase .sorter-button {
+    @apply min-h-10 gap-1.5 px-3 text-sm;
+  }
   /* The board on top, a little wider than the case. The cat can sit on it. */
   .bookcase-top {
     @apply absolute -inset-x-1.5 top-0 h-3 rounded-sm;
@@ -1483,6 +1493,10 @@
       top: calc(anchor(bottom) + 8px);
       right: min(anchor(right), 100vw - 296px);
       margin: 0;
+    }
+    .sorter .menu {
+      right: auto;
+      left: max(8px, min(anchor(left), 100vw - 248px));
     }
   }
 }

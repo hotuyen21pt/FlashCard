@@ -2,6 +2,7 @@
 // a short press, so that a swipe still scrolls the page. Shift and an arrow key do the same.
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { feedback } from './feedback'
+import { put } from './tiers'
 
 const PRESS_MS = 350
 const MOUSE_SLOP = 6
@@ -9,23 +10,26 @@ const FINGER_SLOP = 10
 
 interface Options {
   shelf: RefObject<HTMLElement | null>
-  /** The books as they stand now. */
-  ids: string[]
+  /** The books of each tier as they stand now. */
+  rows: string[][]
+  /** How many fit on one tier. */
+  room: number
   enabled: boolean
   /** The bookcase is on the page. */
   ready: boolean
-  onDrop(order: string[], id: string): void
+  onDrop(rows: string[][], id: string): void
 }
 
+const same = (a: string[][], b: string[][]) => a.join('|') === b.join('|')
 const idOf = (el: Element | null) => el?.closest<HTMLElement>('[data-book]')?.dataset.book ?? null
 
-export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
-  /** The order while a book is carried. */
-  const [held, setHeld] = useState<{ id: string; order: string[] } | null>(null)
-  const live = useRef({ ids, enabled, onDrop })
+export function useBookDrag({ shelf, rows, room, enabled, ready, onDrop }: Options) {
+  /** The tiers while a book is carried. */
+  const [held, setHeld] = useState<{ id: string; rows: string[][] } | null>(null)
+  const live = useRef({ rows, room, enabled, onDrop })
   const point = useRef({ x: 0, y: 0, dx: 0, dy: 0 })
   useLayoutEffect(() => {
-    live.current = { ids, enabled, onDrop }
+    live.current = { rows, room, enabled, onDrop }
   })
 
   const itemOf = (id: string) => shelf.current?.querySelector<HTMLElement>(`[data-book="${id}"]`)
@@ -47,7 +51,7 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
     const root = shelf.current
     if (!root) return
     let pressed: { id: string; pointer: number; touch: boolean } | null = null
-    let carried: { id: string; order: string[] } | null = null
+    let carried: { id: string; rows: string[][] } | null = null
     let timer = 0
     let dropped = false
 
@@ -57,21 +61,22 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
       if (!box) return
       point.current.dx = point.current.x - box.left
       point.current.dy = point.current.y - box.top
-      carried = { id, order: live.current.ids }
+      carried = { id, rows: live.current.rows }
       setHeld(carried)
       feedback.flip()
     }
 
-    /** How many of the other books stand before the pointer. */
-    function placeAt(id: string) {
+    /** The tier under the pointer, and the book that comes next on it. */
+    function placeAt(id: string): [row: number, before: string | null] {
       const { x, y } = point.current
-      const others = [...root!.querySelectorAll<HTMLElement>('[data-book]')].filter(
-        (el) => el.dataset.book !== id,
-      )
-      return others.filter((el) => {
+      const tiers = [...root!.querySelectorAll<HTMLElement>('[data-tier]')]
+      const under = tiers.findIndex((tier) => tier.getBoundingClientRect().bottom > y)
+      const row = under < 0 ? tiers.length - 1 : under
+      const next = [...tiers[row].querySelectorAll<HTMLElement>('[data-book]')].find((el) => {
         const box = el.getBoundingClientRect()
-        return box.bottom <= y || (box.top <= y && box.left + box.width / 2 < x)
-      }).length
+        return el.dataset.book !== id && box.left + box.width / 2 > x
+      })
+      return [row, idOf(next ?? null)]
     }
 
     function down(event: PointerEvent) {
@@ -97,12 +102,12 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
       }
       point.current.x = event.clientX
       point.current.y = event.clientY
-      const { id, order } = carried as { id: string; order: string[] }
+      const { id, rows } = carried as { id: string; rows: string[][] }
       follow(id)
-      const others = order.filter((other) => other !== id)
-      const at = placeAt(id)
-      if (order.indexOf(id) === at) return
-      carried = { id, order: [...others.slice(0, at), id, ...others.slice(at)] }
+      // Always from the tiers as they were, so that books which made room come back.
+      const next = put(live.current.rows, id, ...placeAt(id), live.current.room)
+      if (same(rows, next)) return
+      carried = { id, rows: next }
       setHeld(carried)
     }
 
@@ -110,14 +115,14 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
       clearTimeout(timer)
       pressed = null
       if (!carried) return
-      const { id, order } = carried
+      const { id, rows } = carried
       carried = null
       dropped = true
       const item = itemOf(id)
       if (item) item.style.translate = ''
       setHeld(null)
       feedback.rate('hard')
-      if (order.join() !== live.current.ids.join()) live.current.onDrop(order, id)
+      if (!same(rows, live.current.rows)) live.current.onDrop(rows, id)
     }
     const up = (event: PointerEvent) => {
       if (event.pointerId === pressed?.pointer) end()
@@ -127,6 +132,8 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
     function click(event: MouseEvent) {
       if (!dropped) return
       dropped = false
+      // From the keyboard. No click followed the release when the book changed its tier.
+      if (event.detail === 0) return
       event.preventDefault()
       event.stopPropagation()
     }
@@ -140,16 +147,24 @@ export function useBookDrag({ shelf, ids, enabled, ready, onDrop }: Options) {
     }
 
     function key(event: KeyboardEvent) {
-      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key]
       const id = idOf(event.target as Element)
-      if (!step || !event.shiftKey || !id || !live.current.enabled) return
+      if (!event.shiftKey || !id || !live.current.enabled) return
+      const { rows, room } = live.current
+      const row = rows.findIndex((ids) => ids.includes(id))
+      const at = rows[row].indexOf(id)
+      // Past the end of a tier it goes on to the next one.
+      const places: Record<string, [row: number, at: number]> = {
+        ArrowLeft: at > 0 ? [row, at - 1] : [row - 1, Infinity],
+        ArrowRight: at < rows[row].length - 1 ? [row, at + 2] : [row + 1, 0],
+        ArrowUp: [row - 1, at],
+        ArrowDown: [row + 1, at],
+      }
+      const place = places[event.key]
+      if (!place) return
       event.preventDefault()
-      const order = [...live.current.ids]
-      const at = order.indexOf(id)
-      const next = at + step
-      if (next < 0 || next >= order.length) return
-      ;[order[at], order[next]] = [order[next], order[at]]
-      live.current.onDrop(order, id)
+      const [to, before] = place
+      if (!rows[to]) return
+      live.current.onDrop(put(rows, id, to, rows[to][before] ?? null, room), id)
       // On another tier it is a new element.
       requestAnimationFrame(() => itemOf(id)?.querySelector<HTMLElement>('.spine')?.focus())
     }

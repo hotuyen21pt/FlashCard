@@ -47,7 +47,7 @@ const PARTS: { title: string; lines: [IconName, string, string][] }[] = [
       [
         'swap',
         'Sắp xếp sách',
-        'Kéo một cuốn sang chỗ khác. Trên điện thoại thì giữ một lúc rồi kéo.',
+        'Kéo một cuốn tới chỗ khác, tầng nào cũng được. Trên điện thoại thì giữ một lúc rồi kéo. Nút Sắp xếp xếp lại theo ngày.',
       ],
       ['pin', 'Ghim', 'Mở sách rồi bấm ghim để cuốn đó luôn đứng đầu.'],
       [

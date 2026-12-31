@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useNavigate } from 'react-router'
 import { AccountButton } from '../components/AccountButton'
 import { DeckForm } from '../components/DeckForm'
@@ -20,6 +21,7 @@ import {
   ShelfThing,
 } from '../components/Shelf'
 import { SearchField } from '../components/SearchField'
+import { SortButton } from '../components/SortButton'
 import { SkinPicker } from '../components/SkinPicker'
 import { Skeleton } from '../components/Skeleton'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -28,12 +30,13 @@ import { Icon } from '../components/Icon'
 import { api, errorText, type Deck } from '../lib/api'
 import { accent } from '../lib/accent'
 import {
-  arrange,
+  onTiers,
   placeBook,
   readDusty,
   returnBook,
   returnedBook,
   saveDusty,
+  sortByDay,
   stateOf,
 } from '../lib/books'
 import { perchesChanged, useCat } from '../lib/cat'
@@ -56,19 +59,19 @@ import {
 const PER_TIER = [4, 7]
 const MIN_TIERS = 2
 
-/** The books spread evenly, so that no tier stays empty while another is full. */
-function tiersOf(decks: Deck[], perTier: number) {
-  // The last place, null, is for the next book.
-  const places = [...decks, null]
-  const count = Math.max(MIN_TIERS, Math.ceil(places.length / perTier))
-  const size = Math.ceil(places.length / count)
-  return Array.from({ length: count }, (_, i) => places.slice(i * size, (i + 1) * size))
-}
-
 /** What was found stands together, from the first tier on. */
 function tiersFound(decks: Deck[], perTier: number) {
   const count = Math.max(MIN_TIERS, Math.ceil(decks.length / perTier))
   return Array.from({ length: count }, (_, i) => decks.slice(i * perTier, (i + 1) * perTier))
+}
+
+/** Every book moves to its new place, where the browser can do that. */
+function moveBooks(change: () => void) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    change()
+  } else {
+    document.startViewTransition(() => flushSync(change))
+  }
 }
 
 /** After this many days the companion says that it missed the user. */
@@ -78,7 +81,9 @@ export function Home() {
   const navigate = useNavigate()
   const known = useDecks()
   const { streak, tree, today, goal, shelf, away } = useProgress()
-  const decks = known && arrange(known, shelf)
+  const perTier = PER_TIER[useMedia('(min-width: 40rem)') ? 1 : 0]
+  const tiers = known && onTiers(known, shelf, perTier)
+  const decks = tiers && tiers.flat()
   const [rise, setRise] = useState(known === null ? 'animate-rise' : '')
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
@@ -90,17 +95,25 @@ export function Home() {
   const bookcase = useRef<HTMLElement>(null)
   const held = useBookDrag({
     shelf: bookcase,
-    ids: (decks ?? []).map((deck) => deck.id),
+    rows: (tiers ?? []).map((row) => row.map((deck) => deck.id)),
+    room: perTier,
     enabled: !wanted,
     ready: decks !== null,
-    onDrop: (order, id) => {
+    onDrop: (rows, id) => {
       setRise('')
-      placeBook(order, id, shelf?.pinned ?? [])
+      placeBook(rows, id, shelf?.pinned ?? [])
     },
   })
-  const shown = held ? held.order.map((id) => decks!.find((deck) => deck.id === id)!) : decks
+  const shown = held
+    ? held.rows.map((row) => row.map((id) => decks!.find((deck) => deck.id === id)!))
+    : tiers
+  /** The place for the next book is on the lowest tier that has room. */
+  const newOn = shown?.findLastIndex((row) => row.length < perTier)
   // The companion may sit on a book that moved or is not shown now.
-  useLayoutEffect(perchesChanged, [wanted, shown?.map((deck) => deck.id).join()])
+  useLayoutEffect(perchesChanged, [
+    wanted,
+    shown?.map((row) => row.map((deck) => deck.id)).join('|'),
+  ])
 
   const [returned] = useState(returnedBook)
   useEffect(() => returnBook(null), [])
@@ -131,8 +144,16 @@ export function Home() {
     ?.filter((deck) => deck.due_count > 0)
     .reduce<Deck | undefined>((a, b) => (a && a.due_count >= b.due_count ? a : b), undefined)
   const wide = useMedia('(min-width: 64rem)')
-  const perTier = PER_TIER[useMedia('(min-width: 40rem)') ? 1 : 0]
   const due = decks?.reduce((sum, deck) => sum + deck.due_count, 0) ?? 0
+
+  const sorter = known && known.length > 1 && (
+    <SortButton
+      onSort={(newestFirst) => {
+        setRise('')
+        moveBooks(() => sortByDay(known, shelf?.pinned ?? [], newestFirst))
+      }}
+    />
+  )
 
   return (
     <main className="flex min-h-dvh flex-col">
@@ -182,32 +203,35 @@ export function Home() {
                     </div>
                   )}
                   {decks.length > 0 && (
-                    <form
-                      role="search"
-                      className="min-w-0 max-w-md max-sm:flex-1 sm:mt-6"
-                      onSubmit={(event) => {
-                        event.preventDefault()
-                        if (wanted && found.length > 0) navigate(`/decks/${found[0].id}`)
-                      }}
-                    >
-                      <SearchField
-                        label="Tìm sách theo tên"
-                        placeholder="Tìm sách"
-                        value={query}
-                        onChange={(value) => {
-                          setQuery(value)
-                          // Books that come back are simply there.
-                          setRise('')
+                    <div className="flex min-w-0 items-start gap-2 max-sm:flex-1 sm:mt-6">
+                      <form
+                        role="search"
+                        className="min-w-0 max-w-md flex-1"
+                        onSubmit={(event) => {
+                          event.preventDefault()
+                          if (wanted && found.length > 0) navigate(`/decks/${found[0].id}`)
                         }}
-                        className="rounded-lg"
-                      />
-                      <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
-                        {wanted &&
-                          (found.length > 0
-                            ? `Tìm thấy ${found.length} cuốn`
-                            : 'Không có cuốn nào khớp')}
-                      </p>
-                    </form>
+                      >
+                        <SearchField
+                          label="Tìm sách theo tên"
+                          placeholder="Tìm sách"
+                          value={query}
+                          onChange={(value) => {
+                            setQuery(value)
+                            // Books that come back are simply there.
+                            setRise('')
+                          }}
+                          className="rounded-lg"
+                        />
+                        <p role="status" className="mt-2 min-h-6 px-4 text-sm font-medium">
+                          {wanted &&
+                            (found.length > 0
+                              ? `Tìm thấy ${found.length} cuốn`
+                              : 'Không có cuốn nào khớp')}
+                        </p>
+                      </form>
+                      {perTier > PER_TIER[0] && sorter}
+                    </div>
                   )}
                 </div>
               </section>
@@ -219,31 +243,31 @@ export function Home() {
                   data-perch="case"
                   data-perch-at={wide ? 0.2 : 0.9}
                 />
+                {perTier === PER_TIER[0] && !wanted && sorter}
                 <Festive />
-                {(wanted ? tiersFound(found, perTier) : tiersOf(shown!, perTier)).map(
-                  (places, i) => (
-                    <ul key={i} className="tier" aria-label={`Tầng ${i + 1}`}>
-                      {places.map((deck) =>
-                        deck ? (
-                          <Book
-                            key={deck.id}
-                            deck={deck}
-                            className={rise}
-                            pinned={shelf?.pinned.includes(deck.id) ?? false}
-                            held={held?.id === deck.id}
-                            wasDusty={wasDusty.includes(deck.id)}
-                            returned={returned === deck.id}
-                          />
-                        ) : (
-                          <NewBook key="new" onClick={() => setCreating(true)} />
+                {(wanted ? tiersFound(found, perTier) : shown!).map((places, i) => (
+                  <ul key={i} data-tier={i} className="tier" aria-label={`Tầng ${i + 1}`}>
+                    {places.map((deck) => (
+                      <Book
+                        key={deck.id}
+                        deck={deck}
+                        className={rise}
+                        pinned={shelf?.pinned.includes(deck.id) ?? false}
+                        held={held?.id === deck.id}
+                        wasDusty={wasDusty.includes(deck.id)}
+                        returned={returned === deck.id}
+                      />
+                    ))}
+                    {!wanted && i === newOn && <NewBook onClick={() => setCreating(true)} />}
+                    {[2, 4].map(
+                      (space, kind) =>
+                        perTier - places.length - (!wanted && i === newOn ? 1 : 0) >= space && (
+                          <Ornament key={space} kind={i + kind} />
                         ),
-                      )}
-                      {perTier - places.length >= 2 && <Ornament kind={i} />}
-                      {perTier - places.length >= 4 && <Ornament kind={i + 1} />}
-                      <Plank name={`tier-${i}`} />
-                    </ul>
-                  ),
-                )}
+                    )}
+                    <Plank name={`tier-${i}`} />
+                  </ul>
+                ))}
                 <ul className="tier tier-low" aria-label="Góc học thêm">
                   <ShelfThing to="/dictation" label="Chép chính tả">
                     <Headphones />

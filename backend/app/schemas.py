@@ -120,6 +120,8 @@ ChangedAt = Annotated[int, Field(ge=0, le=10_000_000_000_000)]
 class Shelf(BaseModel):
     order: Annotated[list[uuid.UUID], Field(max_length=500)]
     pinned: Annotated[list[uuid.UUID], Field(max_length=500)]
+    # The tier of each book in the order; empty when the app spreads them.
+    tiers: Annotated[list[Annotated[int, Field(ge=0, le=500)]], Field(max_length=500)] = []
     at: ChangedAt
 
 

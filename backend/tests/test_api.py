@@ -238,7 +238,12 @@ def test_shelf_and_goal_are_kept(client, device):
     url = f"/api/progress/{device}"
     ids = [str(uuid.uuid4()) for _ in range(2)]
     extra = {
-        "shelf": {"order": ids, "pinned": ids[:1], "at": 1_798_000_000_000},
+        "shelf": {
+            "order": ids,
+            "pinned": ids[:1],
+            "tiers": [n % 2 for n in range(len(ids))],
+            "at": 1_798_000_000_000,
+        },
         "goal": {"cards": 30, "at": 1_798_000_000_000},
     }
     assert client.put(url, json=PROGRESS | extra).status_code == 204
@@ -251,6 +256,8 @@ def test_shelf_and_goal_are_kept(client, device):
         {"goal": {"cards": 0, "at": 1}},
         {"goal": {"cards": 20, "at": -1}},
         {"shelf": {"order": ["x"], "pinned": [], "at": 1}},
+        {"shelf": {"order": [], "pinned": [], "tiers": [-1], "at": 1}},
+        {"shelf": {"order": [], "pinned": [], "tiers": [0] * 501, "at": 1}},
         {"shelf": {"order": [str(uuid.UUID(int=1))] * 501, "pinned": [], "at": 1}},
     ],
 )

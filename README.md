@@ -94,7 +94,7 @@ Nền trang đổi theo giờ (bình minh, ngày, hoàng hôn, đêm) và mùa. 
 - Ở chế độ tối, màn hình học có đèn bàn chiếu lên thẻ (`.stage::after` trong `index.css`).
 - Con vật đồng hành (`components/PetCat.tsx`) có trên mọi trang; chọn con khác ở nút bảng màu, danh sách trong `lib/pets.ts`. Kéo để bế, thả ra thì nó rơi xuống phần tử có `data-perch` ngay bên dưới, như ván của từng tầng tủ; không có gì bên dưới thì nó đứng trên một kệ gỗ nhỏ của nó. Vào màn hình học thì nó giữ nguyên chỗ trên màn hình. Chỗ ngồi được nhớ trên thiết bị. Dùng bàn phím: phím mũi tên.
 
-- Kéo sách để sắp xếp (điện thoại: giữ một lúc rồi kéo; bàn phím: Shift + mũi tên), ghim để sách đứng đầu. Ruy băng cho biết bộ thẻ đã thuộc nhiều, sách lâu không ôn thì bám bụi (`lib/books.ts`).
+- Kéo sách để sắp xếp (điện thoại: giữ một lúc rồi kéo; bàn phím: Shift + mũi tên), sách ở lại đúng tầng đã đặt, tầng đầy thì đẩy bớt sang tầng kia (`lib/tiers.ts`); nút Sắp xếp xếp lại theo ngày, ghim để sách đứng đầu. Ruy băng cho biết bộ thẻ đã thuộc nhiều, sách lâu không ôn thì bám bụi (`lib/books.ts`).
 - Vòng tròn ở đầu trang chủ là mục tiêu thẻ mỗi ngày. Mục tiêu, thứ tự sách và sách đã ghim nằm trong cùng dữ liệu JSON với tiến độ ở bảng `progress`, nên không cần chạy thêm SQL; thay đổi mới nhất của các thiết bị được dùng.
 - Con vật có sẵn nơ, vòng chuông và hoa cài; học đều thì có thêm khăn, mũ, kính, vương miện (3, 7, 14, 30 ngày liền; danh sách `WEARS` trong `lib/progress.ts`). Dịp Giáng sinh và Tết tủ sách được trang trí (`lib/look.ts`, ngày Tết ghi sẵn trong mảng `TET`).
 - Nhạc lo-fi, mưa, quán cà phê, lửa trại đều do trình duyệt tự tạo (`lib/lofi.ts`, `lib/ambience.ts`), không dùng file nhạc.

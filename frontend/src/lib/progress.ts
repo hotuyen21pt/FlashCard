@@ -35,6 +35,8 @@ export interface Plant {
 export interface Shelf {
   order: string[]
   pinned: string[]
+  /** The tier of each book in the order. Empty: they are spread evenly. */
+  tiers: number[]
   at: number
 }
 interface Goal {
@@ -94,7 +96,12 @@ function clean(value: unknown): Sent {
     tree_days: count(tree_days),
     tree_last: isDay(tree_last) ? tree_last : null,
     ...(count(shelf.at) && {
-      shelf: { order: ids(shelf.order), pinned: ids(shelf.pinned), at: count(shelf.at) },
+      shelf: {
+        order: ids(shelf.order),
+        pinned: ids(shelf.pinned),
+        tiers: Array.isArray(shelf.tiers) ? shelf.tiers.map(count) : [],
+        at: count(shelf.at),
+      },
     }),
     ...(count(goal.at) &&
       count(goal.cards) && {
@@ -429,9 +436,17 @@ const after = (known?: { at: number }) => Math.max(Date.now(), (known?.at ?? 0) 
 const newest = <T extends { at: number }>(all: (T | undefined)[]) =>
   all.reduce((a, b) => (b && (!a || b.at > a.at) ? b : a), undefined)
 
-export function saveShelf(order: string[], pinned: string[]) {
+export function saveShelf(order: string[], pinned: string[], tiers: number[] = []) {
   const at = after(newest([own(), ...others()].map((device) => device.shelf)))
-  write(KEY, { ...own(), shelf: { order: order.slice(0, 500), pinned: pinned.slice(0, 500), at } })
+  write(KEY, {
+    ...own(),
+    shelf: {
+      order: order.slice(0, 500),
+      pinned: pinned.slice(0, 500),
+      tiers: tiers.slice(0, 500),
+      at,
+    },
+  })
   notify()
   sendSoon()
 }
